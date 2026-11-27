@@ -360,9 +360,10 @@ export function subscribeGuardLocationsFromFirebase(
       onUpdate(rows);
     },
     (err) => {
-      console.warn('Guard location subscription error:', err);
-      if (session.role === 'admin') {
+      try {
         handleFirestoreError(err, OperationType.LIST, path);
+      } catch (structuredErr) {
+        console.warn('Guard location subscription error; continuing with local state:', structuredErr);
       }
     }
   );

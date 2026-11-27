@@ -312,15 +312,21 @@ export default function App() {
         setSession((prev) => (prev.mode === 'firebase' ? DEMO_ADMIN_SESSION : prev));
         return;
       }
-      await testFirestoreConnection();
-      const resolved = await resolveFirebaseUserSession(db, user, INITIAL_OFFICERS);
-      setFirebaseUserRole(resolved.role);
-      setSession(resolved);
-      if (resolved.officerId) {
-        setActiveOfficerPortalId(resolved.officerId);
-      }
-      if (resolved.role === 'officer') {
-        navigateTo('officer-dashboard');
+      try {
+        await testFirestoreConnection();
+        const resolved = await resolveFirebaseUserSession(db, user, INITIAL_OFFICERS);
+        setFirebaseUserRole(resolved.role);
+        setSession(resolved);
+        if (resolved.officerId) {
+          setActiveOfficerPortalId(resolved.officerId);
+        }
+        if (resolved.role === 'officer') {
+          navigateTo('officer-dashboard');
+        }
+      } catch (err) {
+        console.warn('Firebase session resolution failed; staying in Demo Mode:', err);
+        setFirebaseUserRole(null);
+        setSession(DEMO_ADMIN_SESSION);
       }
     });
     return unsub;
