@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AHS Security Operations — Redirecting</title>
+    <script>
+      (function () {
+        var base = '/AhS-Security/';
+        var path = window.location.pathname || '/';
+        var relative = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\/+/, '');
+        relative = relative.replace(/^\/+/, '');
+        var targetHash = '';
+        if (relative && /^[a-zA-Z0-9/_-]+$/.test(relative)) {
+          targetHash = '#/' + relative + (window.location.search || '');
+        }
+        window.location.replace(base + targetHash);
+      })();
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0;url=/AhS-Security/" />
+    </noscript>
+  </head>
+  <body style="font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; padding: 2rem;">
+    <p>Redirecting to <a href="/AhS-Security/">AHS Security Operations</a>…</p>
+  </body>
+</html>

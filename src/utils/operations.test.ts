@@ -9,6 +9,7 @@ import {
   getMondayOfWeek,
   getSiaStatus,
   getWeekDays,
+  validateShiftAssignment,
 } from './operations';
 import type { InvoiceAlert, LeaveRecord, Officer, RosterShift } from '../types/security';
 
@@ -35,6 +36,7 @@ const sampleOfficer: Officer = {
   uniformIssued: ['High-Vis Jacket', 'Body Worn Camera'],
   punctualityRate: 98.4,
   hoursLast30Days: 168,
+  canCommunicate: true,
   certifications: [],
   notes: [],
 };
@@ -140,7 +142,7 @@ test('detectShiftConflicts flags approved leave and duplicate daily shifts', () 
 
   assert.match(
     detectShiftConflicts(shifts, leaves, 'off-1', '2026-11-27') ?? '',
-    /already rostered/
+    /Double-booked/
   );
   assert.equal(detectShiftConflicts(shifts, leaves, 'off-1', '2026-11-27', 's1'), null);
   assert.match(
@@ -148,6 +150,40 @@ test('detectShiftConflicts flags approved leave and duplicate daily shifts', () 
     /approved holiday leave/
   );
   assert.equal(detectShiftConflicts(shifts, leaves, 'off-1', '2026-11-30'), null);
+});
+
+test('validateShiftAssignment returns all leave and double-booking conflicts', () => {
+  const shifts: RosterShift[] = [
+    {
+      id: 's1',
+      date: '2026-11-28',
+      startTime: '06:00',
+      endTime: '18:00',
+      shiftType: 'Day',
+      site: 'London Estate',
+      client: 'Northbridge Estates',
+      officerId: 'off-1',
+      status: 'Scheduled',
+    },
+  ];
+  const leaves: LeaveRecord[] = [
+    {
+      id: 'l1',
+      officerId: 'off-1',
+      startDate: '2026-11-28',
+      endDate: '2026-11-29',
+      type: 'Sick',
+      status: 'Pending',
+    },
+  ];
+
+  const both = validateShiftAssignment(shifts, leaves, 'off-1', '2026-11-28');
+  assert.equal(both.length, 2);
+  assert.equal(both[0].kind, 'leave');
+  assert.equal(both[1].kind, 'double-booked');
+
+  assert.deepEqual(validateShiftAssignment(shifts, leaves, null, '2026-11-28'), []);
+  assert.deepEqual(validateShiftAssignment(shifts, leaves, 'off-1', '2026-11-30'), []);
 });
 
 test('computeAttentionItems surfaces SIA expiry, open shifts, and overdue invoices', () => {

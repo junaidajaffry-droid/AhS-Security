@@ -7,6 +7,7 @@ import {
   Plus,
   Search,
   Sun,
+  Video,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ALL_SITES, TODAY_ISO } from '../data/seedData';
@@ -36,6 +37,7 @@ interface RosterViewProps {
   onSelectOfficer: (officerId: string) => void;
   onSelectShift: (shift: RosterShift) => void;
   onCreateShift: (prefill?: { officerId?: string | null; date?: string; site?: string }) => void;
+  onStartVideoCall?: (officer: Officer) => void;
 }
 
 export function RosterView({
@@ -46,6 +48,7 @@ export function RosterView({
   onSelectOfficer,
   onSelectShift,
   onCreateShift,
+  onStartVideoCall,
 }: RosterViewProps) {
   const [mode, setMode] = useState<RosterMode>('matrix');
   const [anchorIso, setAnchorIso] = useState<string>(TODAY_ISO);
@@ -406,7 +409,7 @@ export function RosterView({
                           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-800">
                             {getInitials(officer.name)}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => onSelectOfficer(officer.id)}
@@ -418,6 +421,17 @@ export function RosterView({
                               {officer.employeeCode} · {officer.primarySite}
                             </div>
                           </div>
+                          {onStartVideoCall && (
+                            <button
+                              type="button"
+                              onClick={() => onStartVideoCall(officer)}
+                              title={`Video Call ${officer.name}`}
+                              aria-label={`Video Call ${officer.name}`}
+                              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 transition-colors"
+                            >
+                              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
                       </td>
 

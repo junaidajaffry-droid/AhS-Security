@@ -8,9 +8,11 @@ import {
   FileCheck2,
   Mail,
   MapPin,
+  MessageSquare,
   Phone,
   Plus,
   ShieldCheck,
+  Video,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { TODAY_ISO } from '../data/seedData';
@@ -54,6 +56,9 @@ interface OfficerProfileViewProps {
   onSelectShift: (shift: RosterShift) => void;
   onLogLeave: (officerId: string) => void;
   onAddNote: (officerId: string, note: Omit<OperationalNote, 'id' | 'createdAt'>) => void;
+  onToggleCanCommunicate?: (officerId: string, nextValue: boolean) => void;
+  onOpenChat?: (officer: Officer) => void;
+  onStartVideoCall?: (officer: Officer) => void;
 }
 
 export function OfficerProfileView({
@@ -73,6 +78,9 @@ export function OfficerProfileView({
   onSelectShift,
   onLogLeave,
   onAddNote,
+  onToggleCanCommunicate,
+  onOpenChat,
+  onStartVideoCall,
 }: OfficerProfileViewProps) {
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [noteCategory, setNoteCategory] = useState<OperationalNote['category']>('General');
@@ -221,6 +229,37 @@ export function OfficerProfileView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onToggleCanCommunicate && (
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-sky-300">
+                <input
+                  type="checkbox"
+                  checked={officer.canCommunicate}
+                  onChange={(e) => onToggleCanCommunicate(officer.id, e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                />
+                <span>Allow Communication (Chat, Voice &amp; Call)</span>
+              </label>
+            )}
+            {onOpenChat && (
+              <button
+                type="button"
+                onClick={() => onOpenChat(officer)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Message</span>
+              </button>
+            )}
+            {onStartVideoCall && (
+              <button
+                type="button"
+                onClick={() => onStartVideoCall(officer)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100 transition-colors"
+              >
+                <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Video Call</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onEditProfile(officer)}

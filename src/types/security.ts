@@ -1,14 +1,18 @@
 export type NavSection =
   | 'dashboard'
   | 'roster'
+  | 'live-map'
   | 'staff'
   | 'officer-profile'
+  | 'officer-dashboard'
   | 'attendance'
   | 'extra'
   | 'leave'
   | 'incident'
   | 'complainant'
   | 'duty';
+
+export type UserRole = 'admin' | 'officer';
 
 export type OfficerStatus = 'Active' | 'Inactive';
 
@@ -61,8 +65,95 @@ export interface Officer {
   uniformIssued: string[];
   punctualityRate: number; // 0 - 100
   hoursLast30Days: number;
+  canCommunicate: boolean;
+  ownerUid?: string;
   certifications: Certification[];
   notes: OperationalNote[];
+}
+
+export type DutyStatus = 'On Duty' | 'Off Duty' | 'Break';
+export type GpsStatus = 'Active' | 'Permission Denied' | 'Signal Unavailable' | 'Off Duty';
+
+export interface GuardLocation {
+  officerId: string;
+  officerUid: string;
+  officerName: string;
+  site: string;
+  lat: number;
+  lng: number;
+  accuracy: number;
+  heading?: number | null;
+  speed?: number | null;
+  dutyStatus: DutyStatus;
+  gpsStatus: GpsStatus;
+  updatedAt: string; // ISO timestamp
+  lastCheckInAt?: string; // ISO timestamp
+}
+
+export interface LocationBreadcrumb {
+  id: string;
+  officerId: string;
+  site: string;
+  lat: number;
+  lng: number;
+  accuracy: number;
+  recordedAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  officerId: string;
+  senderRole: UserRole;
+  senderName: string;
+  type: 'text' | 'voice';
+  text?: string;
+  audioUrl?: string;
+  audioMimeType?: string;
+  audioDurationSec?: number;
+  readByAdmin: boolean;
+  readByOfficer: boolean;
+  createdAt: string; // ISO timestamp
+}
+
+export type VideoCallStatus =
+  | 'ringing'
+  | 'connecting'
+  | 'connected'
+  | 'ended'
+  | 'declined'
+  | 'missed';
+
+export interface VideoCallSession {
+  id: string;
+  officerId: string;
+  officerUid: string;
+  officerName: string;
+  adminUid: string;
+  adminName: string;
+  status: VideoCallStatus;
+  offerSdp?: string;
+  answerSdp?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IceCandidatePayload {
+  id?: string;
+  candidate: string;
+  sdpMid?: string | null;
+  sdpMLineIndex?: number | null;
+  senderUid: string;
+  officerUid: string;
+}
+
+export interface AuthSessionState {
+  mode: 'firebase' | 'demo';
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  officerId?: string;
+  emailVerified: boolean;
 }
 
 export type ShiftType = 'Day' | 'Night';

@@ -1,0 +1,411 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'junaidajaffry@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function officerDoc(officerId) {
+      return get(/databases/$(database)/documents/officers/$(officerId)).data;
+    }
+
+    function isOfficerOwner(officerId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/officers/$(officerId)) &&
+        officerDoc(officerId).ownerUid == request.auth.uid;
+    }
+
+    function canOfficerCommunicate(officerId) {
+      return exists(/databases/$(database)/documents/officers/$(officerId)) &&
+        officerDoc(officerId).canCommunicate == true;
+    }
+
+    // Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'officerId', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['admin', 'officer'] &&
+        (!('officerId' in data) || (data.officerId is string && data.officerId.size() <= 128)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOfficerProfile(data) {
+      return data.keys().hasAll([
+          'id', 'employeeCode', 'name', 'role', 'status', 'primarySite',
+          'phone', 'email', 'payRate', 'joinedDate', 'siaLicenceNumber',
+          'siaSector', 'siaExpiryDate', 'canCommunicate', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'employeeCode', 'name', 'role', 'status', 'primarySite',
+          'phone', 'email', 'payRate', 'joinedDate', 'siaLicenceNumber',
+          'siaSector', 'siaExpiryDate', 'canCommunicate', 'ownerUid', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 32 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 80 &&
+        data.status in ['Active', 'Inactive'] &&
+        data.primarySite is string && data.primarySite.size() >= 1 && data.primarySite.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.payRate is number && data.payRate >= 0 && data.payRate <= 500 &&
+        data.joinedDate is string && data.joinedDate.size() >= 8 && data.joinedDate.size() <= 32 &&
+        data.siaLicenceNumber is string && data.siaLicenceNumber.size() >= 4 && data.siaLicenceNumber.size() <= 40 &&
+        data.siaSector in ['Door Supervision', 'Security Guarding', 'CCTV (PSS)', 'Close Protection'] &&
+        data.siaExpiryDate is string && data.siaExpiryDate.size() >= 8 && data.siaExpiryDate.size() <= 32 &&
+        data.canCommunicate is bool &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGuardLocation(data) {
+      return data.keys().hasAll([
+          'officerId', 'officerUid', 'officerName', 'site',
+          'lat', 'lng', 'accuracy', 'dutyStatus', 'gpsStatus', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officerId', 'officerUid', 'officerName', 'site',
+          'lat', 'lng', 'accuracy', 'heading', 'speed',
+          'dutyStatus', 'gpsStatus', 'updatedAt', 'lastCheckInAt'
+        ]) &&
+        isValidId(data.officerId) &&
+        isValidId(data.officerUid) &&
+        data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+        data.site is string && data.site.size() >= 1 && data.site.size() <= 120 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000 &&
+        (!('heading' in data) || data.heading is number) &&
+        (!('speed' in data) || data.speed is number) &&
+        data.dutyStatus in ['On Duty', 'Off Duty', 'Break'] &&
+        data.gpsStatus in ['Active', 'Permission Denied', 'Signal Unavailable', 'Off Duty'] &&
+        data.updatedAt is timestamp &&
+        (!('lastCheckInAt' in data) || (data.lastCheckInAt is string && data.lastCheckInAt.size() <= 64));
+    }
+
+    function isValidBreadcrumb(data) {
+      return data.keys().hasAll(['officerId', 'officerUid', 'site', 'lat', 'lng', 'accuracy', 'recordedAt']) &&
+        data.keys().hasOnly(['officerId', 'officerUid', 'site', 'lat', 'lng', 'accuracy', 'recordedAt']) &&
+        isValidId(data.officerId) &&
+        isValidId(data.officerUid) &&
+        data.site is string && data.site.size() >= 1 && data.site.size() <= 120 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000 &&
+        data.recordedAt is timestamp;
+    }
+
+    function isValidRosterShift(data) {
+      return data.keys().hasAll(['id', 'site', 'date', 'startTime', 'endTime', 'shiftType', 'status', 'hours', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'officerId', 'officerUid', 'site', 'date', 'startTime', 'endTime', 'shiftType', 'status', 'hours', 'notes', 'updatedAt']) &&
+        isValidId(data.id) &&
+        (!('officerId' in data) || data.officerId == null || (data.officerId is string && data.officerId.size() <= 128)) &&
+        (!('officerUid' in data) || data.officerUid == null || (data.officerUid is string && data.officerUid.size() <= 128)) &&
+        data.site is string && data.site.size() >= 1 && data.site.size() <= 120 &&
+        data.date is string && data.date.size() == 10 &&
+        data.startTime is string && data.startTime.size() == 5 &&
+        data.endTime is string && data.endTime.size() == 5 &&
+        data.shiftType in ['Day', 'Night'] &&
+        data.status in ['Scheduled', 'On duty', 'Completed', 'Open'] &&
+        data.hours is number && data.hours >= 0 && data.hours <= 24 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+          'id', 'officerId', 'officerUid', 'senderUid', 'senderRole',
+          'senderName', 'type', 'readByAdmin', 'readByOfficer', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'officerId', 'officerUid', 'senderUid', 'senderRole',
+          'senderName', 'type', 'text', 'audioUrl', 'audioMimeType',
+          'audioDurationSec', 'readByAdmin', 'readByOfficer', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.officerId) &&
+        isValidId(data.officerUid) &&
+        isValidId(data.senderUid) &&
+        data.senderUid == request.auth.uid &&
+        data.senderRole in ['admin', 'officer'] &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        data.type in ['text', 'voice'] &&
+        (!('text' in data) || (data.text is string && data.text.size() <= 2000)) &&
+        (!('audioUrl' in data) || (data.audioUrl is string && data.audioUrl.size() <= 1000)) &&
+        (!('audioMimeType' in data) || (data.audioMimeType is string && data.audioMimeType.size() <= 80)) &&
+        (!('audioDurationSec' in data) || (data.audioDurationSec is number && data.audioDurationSec >= 0 && data.audioDurationSec <= 600)) &&
+        data.readByAdmin is bool &&
+        data.readByOfficer is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVideoCall(data) {
+      return data.keys().hasAll([
+          'id', 'officerId', 'officerUid', 'officerName',
+          'adminUid', 'adminName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'officerId', 'officerUid', 'officerName',
+          'adminUid', 'adminName', 'status', 'offerSdp', 'answerSdp',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.officerId) &&
+        isValidId(data.officerUid) &&
+        data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+        isValidId(data.adminUid) &&
+        data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 120 &&
+        data.status in ['ringing', 'connecting', 'connected', 'ended', 'declined', 'missed'] &&
+        (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() <= 24000)) &&
+        (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() <= 24000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIceCandidate(data) {
+      return data.keys().hasAll(['candidate', 'senderUid', 'officerUid', 'createdAt']) &&
+        data.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex', 'senderUid', 'officerUid', 'createdAt']) &&
+        data.candidate is string && data.candidate.size() >= 1 && data.candidate.size() <= 1000 &&
+        (!('sdpMid' in data) || data.sdpMid == null || (data.sdpMid is string && data.sdpMid.size() <= 64)) &&
+        (!('sdpMLineIndex' in data) || data.sdpMLineIndex == null || data.sdpMLineIndex is number) &&
+        isValidId(data.senderUid) &&
+        isValidId(data.officerUid) &&
+        data.senderUid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    // Connection Validation Doc (read-only ping)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Admins
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(uid) && isBootstrappedAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(uid) && isBootstrappedAdmin();
+    }
+
+    // User Account Role Mapping (PII isolated to owner or Admin)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().uid == request.auth.uid);
+      allow create: if isValidId(uid) && isVerified() && isValidUserAccount(incoming()) &&
+        incoming().uid == uid &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (uid == request.auth.uid && incoming().role == 'officer'));
+      allow update: if isValidId(uid) && isVerified() && isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          uid == request.auth.uid &&
+          incoming().role == existing().role &&
+          incoming().officerId == existing().officerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        ));
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Officer Profiles (PII restricted to Admin or owning Officer)
+    match /officers/{officerId} {
+      allow get: if isValidId(officerId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(officerId) && isAdmin() && isValidOfficerProfile(incoming()) &&
+        incoming().id == officerId &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(officerId) && isVerified() && isValidOfficerProfile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          existing().ownerUid == request.auth.uid &&
+          incoming().canCommunicate == existing().canCommunicate &&
+          incoming().payRate == existing().payRate &&
+          incoming().status == existing().status &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'updatedAt'])
+        ));
+      allow delete: if isValidId(officerId) && isAdmin();
+    }
+
+    // Live Guard GPS Locations
+    match /guardLocations/{officerId} {
+      allow get: if isValidId(officerId) && (isAdmin() || (isVerified() && existing().officerUid == request.auth.uid) || isOfficerOwner(officerId));
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+      allow create: if isValidId(officerId) && isVerified() && isValidGuardLocation(incoming()) &&
+        incoming().officerId == officerId &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (incoming().officerUid == request.auth.uid && isOfficerOwner(officerId)));
+      allow update: if isValidId(officerId) && isVerified() && isValidGuardLocation(incoming()) &&
+        incoming().officerId == existing().officerId &&
+        incoming().officerUid == existing().officerUid &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          existing().officerUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lat', 'lng', 'accuracy', 'heading', 'speed',
+            'dutyStatus', 'gpsStatus', 'updatedAt', 'lastCheckInAt'
+          ])
+        ));
+      allow delete: if isValidId(officerId) && isAdmin();
+
+      match /breadcrumbs/{crumbId} {
+        allow get: if isValidId(officerId) && isValidId(crumbId) && (isAdmin() || isOfficerOwner(officerId));
+        allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+        allow create: if isValidId(officerId) && isValidId(crumbId) && isVerified() && isValidBreadcrumb(incoming()) &&
+          incoming().officerId == officerId &&
+          incoming().recordedAt == request.time &&
+          (isAdmin() || (incoming().officerUid == request.auth.uid && isOfficerOwner(officerId)));
+        allow update, delete: if isValidId(officerId) && isValidId(crumbId) && isAdmin();
+      }
+    }
+
+    // Roster Shifts
+    match /shifts/{shiftId} {
+      allow get: if isValidId(shiftId) && (isAdmin() || (isVerified() && existing().officerUid == request.auth.uid));
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+      allow create: if isValidId(shiftId) && isAdmin() && isValidRosterShift(incoming()) &&
+        incoming().id == shiftId &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(shiftId) && isVerified() && isValidRosterShift(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          existing().officerUid == request.auth.uid &&
+          existing().status != 'Completed' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          incoming().status in ['On duty', 'Completed']
+        ));
+      allow delete: if isValidId(shiftId) && isAdmin();
+    }
+
+    // Admin <-> Officer 1-on-1 Communications
+    match /conversations/{officerId}/messages/{messageId} {
+      allow get: if isValidId(officerId) && isValidId(messageId) && (isAdmin() || isOfficerOwner(officerId));
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+      allow create: if isValidId(officerId) && isValidId(messageId) && isVerified() && isValidChatMessage(incoming()) &&
+        incoming().id == messageId &&
+        incoming().officerId == officerId &&
+        incoming().createdAt == request.time &&
+        (
+          (isAdmin() && incoming().senderRole == 'admin') ||
+          (isOfficerOwner(officerId) && canOfficerCommunicate(officerId) && incoming().senderRole == 'officer' && incoming().officerUid == request.auth.uid)
+        );
+      allow update: if isValidId(officerId) && isValidId(messageId) && isVerified() && isValidChatMessage(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().officerId == existing().officerId &&
+        incoming().officerUid == existing().officerUid &&
+        incoming().senderUid == existing().senderUid &&
+        incoming().senderRole == existing().senderRole &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (isOfficerOwner(officerId) && incoming().diff(existing()).affectedKeys().hasOnly(['readByOfficer']))
+        );
+      allow delete: if isValidId(officerId) && isValidId(messageId) && isAdmin();
+    }
+
+    // WebRTC Video Call Signaling
+    match /calls/{callId} {
+      allow get: if isValidId(callId) && (
+        isAdmin() ||
+        (isVerified() && existing().officerUid == request.auth.uid) ||
+        (isVerified() && existing().adminUid == request.auth.uid)
+      );
+      allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+      allow create: if isValidId(callId) && isAdmin() && isValidVideoCall(incoming()) &&
+        incoming().id == callId &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().status == 'ringing' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(callId) && isVerified() && isValidVideoCall(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().officerId == existing().officerId &&
+        incoming().officerUid == existing().officerUid &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().officerUid == request.auth.uid &&
+            !(existing().status in ['ended', 'declined', 'missed']) &&
+            incoming().status in ['connecting', 'connected', 'ended', 'declined'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'answerSdp', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(callId) && isAdmin();
+
+      match /callerCandidates/{candidateId} {
+        allow get: if isValidId(callId) && isValidId(candidateId) && (
+          isAdmin() ||
+          (isVerified() && existing().officerUid == request.auth.uid)
+        );
+        allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+        allow create: if isValidId(callId) && isValidId(candidateId) && isAdmin() && isValidIceCandidate(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().officerUid == get(/databases/$(database)/documents/calls/$(callId)).data.officerUid;
+        allow update, delete: if isValidId(callId) && isValidId(candidateId) && isAdmin();
+      }
+
+      match /calleeCandidates/{candidateId} {
+        allow get: if isValidId(callId) && isValidId(candidateId) && (
+          isAdmin() ||
+          (isVerified() && existing().officerUid == request.auth.uid)
+        );
+        allow list: if isBootstrappedAdmin() || (isVerified() && existing().officerUid == request.auth.uid);
+        allow create: if isValidId(callId) && isValidId(candidateId) && isVerified() && isValidIceCandidate(incoming()) &&
+          incoming().createdAt == request.time &&
+          (isAdmin() || (
+            incoming().officerUid == request.auth.uid &&
+            get(/databases/$(database)/documents/calls/$(callId)).data.officerUid == request.auth.uid
+          ));
+        allow update, delete: if isValidId(callId) && isValidId(candidateId) && isAdmin();
+      }
+    }
+  }
+}

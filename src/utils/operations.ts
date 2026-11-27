@@ -104,6 +104,52 @@ export function isOfficerOnLeave(
   );
 }
 
+export interface ShiftConflict {
+  kind: 'leave' | 'double-booked';
+  message: string;
+}
+
+export function validateShiftAssignment(
+  shifts: RosterShift[],
+  leaves: LeaveRecord[],
+  officerId: string | null | undefined,
+  dateIso: string,
+  excludeShiftId?: string
+): ShiftConflict[] {
+  if (!officerId || !dateIso) return [];
+
+  const conflicts: ShiftConflict[] = [];
+
+  const matchingLeaves = leaves.filter(
+    (l) =>
+      l.officerId === officerId &&
+      dateIso >= l.startDate &&
+      dateIso <= l.endDate
+  );
+  for (const leave of matchingLeaves) {
+    const statusLabel = leave.status === 'Approved' ? 'approved' : 'pending';
+    conflicts.push({
+      kind: 'leave',
+      message: `Officer has ${statusLabel} ${leave.type.toLowerCase()} leave on ${formatDateGB(dateIso)}.`,
+    });
+  }
+
+  const overlappingShifts = shifts.filter(
+    (s) =>
+      s.officerId === officerId &&
+      s.date === dateIso &&
+      s.id !== excludeShiftId
+  );
+  for (const existing of overlappingShifts) {
+    conflicts.push({
+      kind: 'double-booked',
+      message: `Double-booked: already assigned to ${existing.site} (${existing.startTime}–${existing.endTime}) on ${formatDateGB(dateIso)}.`,
+    });
+  }
+
+  return conflicts;
+}
+
 export function detectShiftConflicts(
   shifts: RosterShift[],
   leaves: LeaveRecord[],
@@ -111,20 +157,14 @@ export function detectShiftConflicts(
   dateIso: string,
   excludeShiftId?: string
 ): string | null {
-  const leave = isOfficerOnLeave(leaves, officerId, dateIso);
-  if (leave) {
-    return `Officer has approved ${leave.type.toLowerCase()} leave on ${formatDateGB(dateIso)}.`;
-  }
-  const existing = shifts.find(
-    (s) =>
-      s.officerId === officerId &&
-      s.date === dateIso &&
-      s.id !== excludeShiftId
+  const conflicts = validateShiftAssignment(
+    shifts,
+    leaves,
+    officerId,
+    dateIso,
+    excludeShiftId
   );
-  if (existing) {
-    return `Officer is already rostered at ${existing.site} (${existing.startTime}–${existing.endTime}).`;
-  }
-  return null;
+  return conflicts.length > 0 ? conflicts[0].message : null;
 }
 
 export function formatDateGB(isoDate: string): string {

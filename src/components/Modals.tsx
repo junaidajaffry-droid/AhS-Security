@@ -13,9 +13,9 @@ import type {
 } from '../types/security';
 import {
   calculateShiftHours,
-  detectShiftConflicts,
   formatDateGB,
   formatGBP,
+  validateShiftAssignment,
 } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
 
@@ -99,6 +99,7 @@ export function AssignShiftModal({
   );
   const [notes, setNotes] = useState<string>(editingShift?.notes ?? '');
   const [error, setError] = useState<string>('');
+  const [pendingOverride, setPendingOverride] = useState<boolean>(false);
 
   const handleTypeChange = (type: ShiftType) => {
     setShiftType(type);
@@ -111,10 +112,14 @@ export function AssignShiftModal({
     }
   };
 
-  const conflictMessage =
-    officerId && date
-      ? detectShiftConflicts(shifts, leaves, officerId, date, editingShift?.id)
-      : null;
+  const conflicts = validateShiftAssignment(
+    shifts,
+    leaves,
+    officerId || null,
+    date,
+    editingShift?.id
+  );
+  const hasConflicts = conflicts.length > 0;
 
   const hours = calculateShiftHours(startTime, endTime);
 
@@ -124,6 +129,13 @@ export function AssignShiftModal({
       setError('Site, date, and shift start/end times are required.');
       return;
     }
+    setError('');
+
+    if (hasConflicts && !pendingOverride) {
+      setPendingOverride(true);
+      return;
+    }
+
     const assignedId = officerId || null;
     const resolvedStatus: ShiftStatus =
       !assignedId ? 'Open' : status === 'Open' ? 'Scheduled' : status;
@@ -182,7 +194,10 @@ export function AssignShiftModal({
               id="shift-date"
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setPendingOverride(false);
+              }}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-sky-500 focus:outline-none"
             />
           </div>
@@ -198,6 +213,7 @@ export function AssignShiftModal({
             onChange={(e) => {
               const val = e.target.value;
               setOfficerId(val);
+              setPendingOverride(false);
               if (!val) {
                 setStatus('Open');
               } else if (status === 'Open') {
@@ -217,10 +233,40 @@ export function AssignShiftModal({
           </select>
         </div>
 
-        {conflictMessage && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
-            <span>{conflictMessage}</span>
+        {hasConflicts && (
+          <div
+            role="alert"
+            className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+              pendingOverride
+                ? 'border-red-300 bg-red-50 text-red-900'
+                : 'border-amber-200 bg-amber-50 text-amber-900'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle
+                className={`h-4 w-4 shrink-0 mt-0.5 ${
+                  pendingOverride ? 'text-red-600' : 'text-amber-600'
+                }`}
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <div className="font-semibold">
+                  {pendingOverride
+                    ? 'Confirm before saving: officer has a scheduling conflict'
+                    : 'Scheduling conflict detected'}
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {conflicts.map((conflict, idx) => (
+                    <li key={`${conflict.kind}-${idx}`}>{conflict.message}</li>
+                  ))}
+                </ul>
+                {pendingOverride && (
+                  <p className="pt-0.5 font-medium">
+                    Choose another officer or date, or click &ldquo;Confirm &amp; Save Anyway&rdquo; to override.
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -325,9 +371,17 @@ export function AssignShiftModal({
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            className={`rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors ${
+              pendingOverride
+                ? 'bg-red-600 hover:bg-red-700'
+                : 'bg-sky-600 hover:bg-sky-700'
+            }`}
           >
-            {editingShift ? 'Save Changes' : 'Save Shift'}
+            {pendingOverride
+              ? 'Confirm & Save Anyway'
+              : editingShift
+                ? 'Save Changes'
+                : 'Save Shift'}
           </button>
         </div>
       </form>

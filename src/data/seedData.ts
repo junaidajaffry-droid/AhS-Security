@@ -1,16 +1,19 @@
 import type {
   AttendanceRecord,
+  ChatMessage,
   ClientAccount,
   ComplaintRecord,
   ContractRecord,
   DutyPattern,
   ExtraCoverRequest,
+  GuardLocation,
   IncidentRecord,
   InvoiceAlert,
   LeaveRecord,
   Officer,
   RosterShift,
 } from '../types/security';
+import { SITE_COORDINATES } from '../utils/geolocation';
 import { addDaysIso, getMondayOfWeek, toIsoDate } from '../utils/operations';
 
 export const TODAY_ISO = toIsoDate(new Date());
@@ -89,6 +92,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Tactical Blazer', 'High-Vis Parka', 'Body Worn Camera', 'Radio Set'],
     punctualityRate: 99.2,
     hoursLast30Days: 192,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-1',
@@ -142,6 +146,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Hospital Security Tunic', 'Body Worn Camera', 'Stab Vest'],
     punctualityRate: 98.5,
     hoursLast30Days: 180,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-3',
@@ -195,6 +200,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['High-Vis Jacket', 'Patrol Torch', 'Radio Set'],
     punctualityRate: 94.8,
     hoursLast30Days: 168,
+    canCommunicate: false,
     certifications: [
       {
         id: 'cert-5',
@@ -241,6 +247,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Corporate Shirt', 'Access Keycard', 'Headset'],
     punctualityRate: 99.6,
     hoursLast30Days: 176,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-6',
@@ -279,6 +286,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Patrol Jacket', 'Fleet Key Fob', 'Body Worn Camera'],
     punctualityRate: 97.1,
     hoursLast30Days: 156,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-7',
@@ -317,6 +325,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Corporate Suit', 'ID Lanyard', 'Earpiece'],
     punctualityRate: 98.9,
     hoursLast30Days: 168,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-8',
@@ -355,6 +364,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['High-Vis Jacket'],
     punctualityRate: 92.0,
     hoursLast30Days: 0,
+    canCommunicate: false,
     certifications: [],
     notes: [
       {
@@ -393,6 +403,7 @@ export const INITIAL_OFFICERS: Officer[] = [
     uniformIssued: ['Door Supervisor Blazer'],
     punctualityRate: 95.3,
     hoursLast30Days: 24,
+    canCommunicate: true,
     certifications: [
       {
         id: 'cert-9',
@@ -927,3 +938,118 @@ export const MONTHLY_EXPENSES = [
   { month: 'Nov 2026', amount: 6900 },
   { month: 'Dec 2026', amount: 6400 },
 ];
+
+const NOW_MS = Date.now();
+
+export const INITIAL_GUARD_LOCATIONS: GuardLocation[] = [
+  {
+    officerId: 'off-james',
+    officerUid: 'demo-off-james',
+    officerName: 'James Okafor',
+    site: 'Canary Wharf Tower',
+    lat: SITE_COORDINATES['Canary Wharf Tower'].lat + 0.0004,
+    lng: SITE_COORDINATES['Canary Wharf Tower'].lng - 0.0003,
+    accuracy: 12,
+    heading: 90,
+    speed: 0.4,
+    dutyStatus: 'On Duty',
+    gpsStatus: 'Active',
+    updatedAt: new Date(NOW_MS - 18_000).toISOString(),
+    lastCheckInAt: new Date(NOW_MS - 18_000).toISOString(),
+  },
+  {
+    officerId: 'off-amira',
+    officerUid: 'demo-off-amira',
+    officerName: 'Amira Hussain',
+    site: 'Leeds Office Campus',
+    lat: SITE_COORDINATES['Leeds Office Campus'].lat - 0.0005,
+    lng: SITE_COORDINATES['Leeds Office Campus'].lng + 0.0006,
+    accuracy: 18,
+    heading: 180,
+    speed: 0,
+    dutyStatus: 'On Duty',
+    gpsStatus: 'Active',
+    updatedAt: new Date(NOW_MS - 42_000).toISOString(),
+    lastCheckInAt: new Date(NOW_MS - 42_000).toISOString(),
+  },
+  {
+    officerId: 'off-sophie',
+    officerUid: 'demo-off-sophie',
+    officerName: 'Sophie Clarke',
+    site: 'London Estate',
+    lat: SITE_COORDINATES['London Estate'].lat + 0.0048,
+    lng: SITE_COORDINATES['London Estate'].lng + 0.0032,
+    accuracy: 26,
+    heading: 45,
+    speed: 1.2,
+    dutyStatus: 'On Duty',
+    gpsStatus: 'Active',
+    updatedAt: new Date(NOW_MS - 7 * 60_000).toISOString(),
+    lastCheckInAt: new Date(NOW_MS - 7 * 60_000).toISOString(),
+  },
+  {
+    officerId: 'off-priya',
+    officerUid: 'demo-off-priya',
+    officerName: 'Priya Sharma',
+    site: 'Birmingham Hospital',
+    lat: SITE_COORDINATES['Birmingham Hospital'].lat + 0.0002,
+    lng: SITE_COORDINATES['Birmingham Hospital'].lng + 0.0002,
+    accuracy: 15,
+    dutyStatus: 'Off Duty',
+    gpsStatus: 'Off Duty',
+    updatedAt: new Date(NOW_MS - 35 * 60_000).toISOString(),
+  },
+  {
+    officerId: 'off-daniel',
+    officerUid: 'demo-off-daniel',
+    officerName: 'Daniel Reid',
+    site: 'Manchester Retail Park',
+    lat: SITE_COORDINATES['Manchester Retail Park'].lat - 0.0008,
+    lng: SITE_COORDINATES['Manchester Retail Park'].lng - 0.0005,
+    accuracy: 22,
+    dutyStatus: 'Off Duty',
+    gpsStatus: 'Off Duty',
+    updatedAt: new Date(NOW_MS - 120 * 60_000).toISOString(),
+  },
+];
+
+export const INITIAL_MESSAGES: Record<string, ChatMessage[]> = {
+  'off-james': [
+    {
+      id: 'msg-1',
+      officerId: 'off-james',
+      senderRole: 'admin',
+      senderName: 'Admin Control',
+      type: 'text',
+      text: 'Morning James, please confirm East Turnstile access logs are synced before the 10:00 estates inspection.',
+      readByAdmin: true,
+      readByOfficer: true,
+      createdAt: new Date(NOW_MS - 18 * 60_000).toISOString(),
+    },
+    {
+      id: 'msg-2',
+      officerId: 'off-james',
+      senderRole: 'officer',
+      senderName: 'James Okafor',
+      type: 'text',
+      text: 'Confirmed — East Turnstile and loading bay logs are up to date. All clear on site.',
+      readByAdmin: true,
+      readByOfficer: true,
+      createdAt: new Date(NOW_MS - 12 * 60_000).toISOString(),
+    },
+  ],
+  'off-priya': [
+    {
+      id: 'msg-3',
+      officerId: 'off-priya',
+      senderRole: 'admin',
+      senderName: 'Admin Control',
+      type: 'text',
+      text: 'Hi Priya, reminder that your SIA badge expires in 5 days. Please upload your renewal confirmation once received.',
+      readByAdmin: true,
+      readByOfficer: false,
+      createdAt: new Date(NOW_MS - 45 * 60_000).toISOString(),
+    },
+  ],
+};
+

@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry record",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account role mapping and linked officer identifier",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "officer"] },
+        "officerId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "updatedAt"]
+    },
+    "OfficerProfile": {
+      "title": "OfficerProfile",
+      "description": "Security officer compliance profile, contact PII, and communication permission",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "primarySite": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "payRate": { "type": "number" },
+        "joinedDate": { "type": "string", "maxLength": 32 },
+        "siaLicenceNumber": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "siaSector": { "type": "string", "enum": ["Door Supervision", "Security Guarding", "CCTV (PSS)", "Close Protection"] },
+        "siaExpiryDate": { "type": "string", "maxLength": 32 },
+        "canCommunicate": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "employeeCode",
+        "name",
+        "role",
+        "status",
+        "primarySite",
+        "phone",
+        "email",
+        "payRate",
+        "joinedDate",
+        "siaLicenceNumber",
+        "siaSector",
+        "siaExpiryDate",
+        "canCommunicate",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "GuardLocation": {
+      "title": "GuardLocation",
+      "description": "Latest real-time GPS telemetry and duty status for a security officer",
+      "type": "object",
+      "properties": {
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "site": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "heading": { "type": "number" },
+        "speed": { "type": "number" },
+        "dutyStatus": { "type": "string", "enum": ["On Duty", "Off Duty", "Break"] },
+        "gpsStatus": { "type": "string", "enum": ["Active", "Permission Denied", "Signal Unavailable", "Off Duty"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastCheckInAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "officerId",
+        "officerUid",
+        "officerName",
+        "site",
+        "lat",
+        "lng",
+        "accuracy",
+        "dutyStatus",
+        "gpsStatus",
+        "updatedAt"
+      ]
+    },
+    "LocationBreadcrumb": {
+      "title": "LocationBreadcrumb",
+      "description": "Shift GPS check-in breadcrumb record",
+      "type": "object",
+      "properties": {
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "site": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["officerId", "officerUid", "site", "lat", "lng", "accuracy", "recordedAt"]
+    },
+    "RosterShift": {
+      "title": "RosterShift",
+      "description": "Assigned or open security shift",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "maxLength": 128 },
+        "officerUid": { "type": "string", "maxLength": 128 },
+        "site": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5 },
+        "shiftType": { "type": "string", "enum": ["Day", "Night"] },
+        "status": { "type": "string", "enum": ["Scheduled", "On duty", "Completed", "Open"] },
+        "hours": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "site", "date", "startTime", "endTime", "shiftType", "status", "hours", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "1-on-1 text or voice message between Admin and Officer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["admin", "officer"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["text", "voice"] },
+        "text": { "type": "string", "maxLength": 2000 },
+        "audioUrl": { "type": "string", "maxLength": 1000 },
+        "audioMimeType": { "type": "string", "maxLength": 80 },
+        "audioDurationSec": { "type": "number" },
+        "readByAdmin": { "type": "boolean" },
+        "readByOfficer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "officerId",
+        "officerUid",
+        "senderUid",
+        "senderRole",
+        "senderName",
+        "type",
+        "readByAdmin",
+        "readByOfficer",
+        "createdAt"
+      ]
+    },
+    "VideoCallSession": {
+      "title": "VideoCallSession",
+      "description": "WebRTC 1-on-1 video call session signaling document",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["ringing", "connecting", "connected", "ended", "declined", "missed"] },
+        "offerSdp": { "type": "string", "maxLength": 24000 },
+        "answerSdp": { "type": "string", "maxLength": 24000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "officerId",
+        "officerUid",
+        "officerName",
+        "adminUid",
+        "adminName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IceCandidateDoc": {
+      "title": "IceCandidateDoc",
+      "description": "WebRTC ICE candidate signaling record",
+      "type": "object",
+      "properties": {
+        "candidate": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "sdpMid": { "type": "string", "maxLength": 64 },
+        "sdpMLineIndex": { "type": "number" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["candidate", "senderUid", "officerUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registered administrator accounts"
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account role mapping"
+    },
+    "/officers/{officerId}": {
+      "schema": { "$ref": "#/entities/OfficerProfile" },
+      "description": "Security officer profiles and admin communication toggle"
+    },
+    "/guardLocations/{officerId}": {
+      "schema": { "$ref": "#/entities/GuardLocation" },
+      "description": "Latest live GPS position and duty status per guard"
+    },
+    "/guardLocations/{officerId}/breadcrumbs/{crumbId}": {
+      "schema": { "$ref": "#/entities/LocationBreadcrumb" },
+      "description": "Historical shift GPS check-in breadcrumbs"
+    },
+    "/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/RosterShift" },
+      "description": "Security roster shift schedule"
+    },
+    "/conversations/{officerId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "1-on-1 text and voice messages between Admin and Officer"
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/VideoCallSession" },
+      "description": "Active WebRTC video call session signaling"
+    },
+    "/calls/{callId}/callerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidateDoc" },
+      "description": "Caller ICE candidates for WebRTC session"
+    },
+    "/calls/{callId}/calleeCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidateDoc" },
+      "description": "Callee ICE candidates for WebRTC session"
+    }
+  }
+}

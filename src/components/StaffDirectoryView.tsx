@@ -1,4 +1,4 @@
-import { Plus, Search, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import { Plus, Search, ShieldCheck, UserCheck, Users, Video } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TODAY_ISO } from '../data/seedData';
 import type { Officer } from '../types/security';
@@ -9,12 +9,16 @@ interface StaffDirectoryViewProps {
   officers: Officer[];
   onSelectOfficer: (officerId: string) => void;
   onAddOfficer: () => void;
+  onToggleCanCommunicate?: (officerId: string, nextValue: boolean) => void;
+  onStartVideoCall?: (officer: Officer) => void;
 }
 
 export function StaffDirectoryView({
   officers,
   onSelectOfficer,
   onAddOfficer,
+  onToggleCanCommunicate,
+  onStartVideoCall,
 }: StaffDirectoryViewProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
@@ -242,13 +246,42 @@ export function StaffDirectoryView({
                         />
                       </td>
                       <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onSelectOfficer(officer.id)}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 transition-colors whitespace-nowrap"
-                        >
-                          View Profile
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          {onToggleCanCommunicate && (
+                            <label
+                              title="Allow Communication (Chat, Voice & Call)"
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={officer.canCommunicate}
+                                onChange={(e) =>
+                                  onToggleCanCommunicate(officer.id, e.target.checked)
+                                }
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600"
+                              />
+                              <span>Comms</span>
+                            </label>
+                          )}
+                          {onStartVideoCall && (
+                            <button
+                              type="button"
+                              onClick={() => onStartVideoCall(officer)}
+                              aria-label={`Video Call ${officer.name}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-semibold text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap"
+                            >
+                              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Call</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onSelectOfficer(officer.id)}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 transition-colors whitespace-nowrap"
+                          >
+                            View Profile
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

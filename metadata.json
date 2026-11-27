@@ -1,6 +1,6 @@
 {
   "name": "AHS Security Operations",
   "description": "Security operations dashboard featuring dedicated shift rostering and comprehensive officer compliance profiles.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
