@@ -40,6 +40,7 @@ export function LiveMapView({
   );
   const [filterMode, setFilterMode] = useState<'ALL' | 'ON_DUTY' | 'ALERTS'>('ALL');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [mapError, setMapError] = useState<string | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -97,33 +98,46 @@ export function LiveMapView({
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    const map = L.map(mapContainerRef.current, {
-      center: [52.4862, -1.5904],
-      zoom: 6,
-      zoomControl: true,
-    });
+    try {
+      const map = L.map(mapContainerRef.current, {
+        center: [52.4862, -1.5904],
+        zoom: 6,
+        zoomControl: true,
+      });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
 
-    const group = L.layerGroup().addTo(map);
-    mapRef.current = map;
-    layerGroupRef.current = group;
+      const group = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      layerGroupRef.current = group;
+      setMapError(null);
 
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      layerGroupRef.current = null;
-    };
+      return () => {
+        try {
+          map.remove();
+        } catch {
+          // ignore cleanup failures
+        }
+        mapRef.current = null;
+        layerGroupRef.current = null;
+      };
+    } catch (err) {
+      setMapError(
+        err instanceof Error ? err.message : 'Interactive map unavailable in this browser'
+      );
+      return undefined;
+    }
   }, []);
 
   // Sync guard pins, accuracy circles, and site geofences cleanly using custom divIcon (no broken default PNG paths)
   useEffect(() => {
     const group = layerGroupRef.current;
     if (!group) return;
-    group.clearLayers();
+    try {
+      group.clearLayers();
 
     // Draw site geofence perimeters
     Object.values(SITE_COORDINATES).forEach((site) => {
@@ -202,24 +216,37 @@ export function LiveMapView({
       );
       marker.addTo(group);
     });
+    } catch (err) {
+      setMapError(
+        err instanceof Error ? err.message : 'Map layer sync unavailable'
+      );
+    }
   }, [filteredGuards]);
 
   const focusGuardOnMap = (guardId: string) => {
     setSelectedOfficerId(guardId);
     const match = enrichedGuards.find((g) => g.officer.id === guardId);
     if (match && mapRef.current) {
-      mapRef.current.setView([match.location.lat, match.location.lng], 15, {
-        animate: true,
-      });
+      try {
+        mapRef.current.setView([match.location.lat, match.location.lng], 15, {
+          animate: true,
+        });
+      } catch {
+        // ignore map view pan failures
+      }
     }
   };
 
   const fitAllGuards = () => {
     if (!mapRef.current || filteredGuards.length === 0) return;
-    const bounds = L.latLngBounds(
-      filteredGuards.map((g) => [g.location.lat, g.location.lng] as [number, number])
-    );
-    mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+    try {
+      const bounds = L.latLngBounds(
+        filteredGuards.map((g) => [g.location.lat, g.location.lng] as [number, number])
+      );
+      mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+    } catch {
+      // ignore fitBounds failures
+    }
   };
 
   const selectedGuard =
@@ -291,6 +318,20 @@ export function LiveMapView({
               aria-label="Live guard locations map"
               className="h-[440px] w-full z-10"
             />
+            {mapError && (
+              <div
+                role="status"
+                className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/95 p-6 text-center"
+              >
+                <MapPin className="mb-2 h-6 w-6 text-slate-400" aria-hidden="true" />
+                <p className="text-sm font-semibold text-slate-800">
+                  Interactive Map Fallback Active
+                </p>
+                <p className="mt-1 max-w-sm text-xs text-slate-500">
+                  Live telemetry and coordinates remain available in the officer list ({mapError}).
+                </p>
+              </div>
+            )}
           </div>
 
           {selectedGuard && (

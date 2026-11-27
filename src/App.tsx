@@ -21,7 +21,7 @@ import {
 } from './data/seedData';
 import type { GeolocationSample } from './hooks/useGuardGeolocation';
 import {
-  db,
+  getFirebaseDbSync,
   isFirebaseConfigured,
   signInWithGooglePopup,
   signOutFirebase,
@@ -314,6 +314,7 @@ export default function App() {
       }
       try {
         await testFirestoreConnection();
+        const db = getFirebaseDbSync();
         const resolved = await resolveFirebaseUserSession(db, user, INITIAL_OFFICERS);
         setFirebaseUserRole(resolved.role);
         setSession(resolved);
@@ -397,6 +398,7 @@ export default function App() {
 
   // Firebase Live Listeners when signed into Firebase
   useEffect(() => {
+    const db = getFirebaseDbSync();
     if (session.mode !== 'firebase' || !db) return;
 
     const unsubLocations = subscribeGuardLocationsFromFirebase(
@@ -441,6 +443,7 @@ export default function App() {
       : chatModal?.officerId ?? null;
 
   useEffect(() => {
+    const db = getFirebaseDbSync();
     if (session.mode !== 'firebase' || !db || !activeChatOfficerId) return;
     return subscribeConversationFromFirebase(
       db,
@@ -456,6 +459,7 @@ export default function App() {
   }, [session, activeChatOfficerId]);
 
   useEffect(() => {
+    const db = getFirebaseDbSync();
     if (session.mode !== 'firebase' || !db || !activeCallId) return;
     return subscribeIceCandidatesFromFirebase(
       db,
@@ -624,6 +628,7 @@ export default function App() {
       officerId,
       canCommunicate: nextValue,
     });
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db && target) {
       await syncOfficerCanCommunicateToFirebase(db, target, nextValue);
     }
@@ -642,6 +647,7 @@ export default function App() {
           : [...prev, nextLoc];
       });
       demoBridgeRef.current?.publish({ kind: 'guard-location', location: nextLoc });
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await publishGuardLocationToFirebase(db, nextLoc, recordBreadcrumb);
       }
@@ -764,6 +770,7 @@ export default function App() {
     }));
     demoBridgeRef.current?.publish({ kind: 'chat-message', message: msg });
 
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db) {
       await publishChatMessageToFirebase(
         db,
@@ -811,6 +818,7 @@ export default function App() {
     }));
     demoBridgeRef.current?.publish({ kind: 'chat-message', message: msg });
 
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db) {
       await publishChatMessageToFirebase(
         db,
@@ -841,6 +849,7 @@ export default function App() {
       }));
       demoBridgeRef.current?.publish({ kind: 'mark-read', officerId, readerRole });
 
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await markChatMessagesReadInFirebase(db, officerId, list, readerRole);
       }
@@ -867,6 +876,7 @@ export default function App() {
     setActiveCallId(call.id);
     demoBridgeRef.current?.publish({ kind: 'call-upsert', call });
 
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db) {
       await createVideoCallInFirebase(db, call);
     }
@@ -883,6 +893,7 @@ export default function App() {
     setActiveCallId(call.id);
     demoBridgeRef.current?.publish({ kind: 'call-upsert', call: updated });
 
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db) {
       await updateVideoCallInFirebase(db, call.id, { status: 'connecting' });
     }
@@ -899,6 +910,7 @@ export default function App() {
     setCalls((prev) => prev.map((c) => (c.id === callId ? updated : c)));
     demoBridgeRef.current?.publish({ kind: 'call-upsert', call: updated });
 
+    const db = getFirebaseDbSync();
     if (session.mode === 'firebase' && db) {
       await updateVideoCallInFirebase(db, callId, { status: 'declined' });
     }
@@ -922,6 +934,7 @@ export default function App() {
       if (nextCall) {
         demoBridgeRef.current?.publish({ kind: 'call-upsert', call: nextCall });
       }
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await updateVideoCallInFirebase(db, callId, { offerSdp });
       }
@@ -947,6 +960,7 @@ export default function App() {
       if (nextCall) {
         demoBridgeRef.current?.publish({ kind: 'call-upsert', call: nextCall });
       }
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await updateVideoCallInFirebase(db, callId, {
           answerSdp,
@@ -974,6 +988,7 @@ export default function App() {
         fromRole: role,
         candidate: payload,
       });
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await addIceCandidateInFirebase(
           db,
@@ -1006,6 +1021,7 @@ export default function App() {
       if (nextCall) {
         demoBridgeRef.current?.publish({ kind: 'call-upsert', call: nextCall });
       }
+      const db = getFirebaseDbSync();
       if (session.mode === 'firebase' && db) {
         await updateVideoCallInFirebase(db, callId, { status: finalStatus });
       }

@@ -26,18 +26,101 @@
   <body class="bg-[#f1f5f9] text-[#0f172a] antialiased selection:bg-sky-100 selection:text-sky-900">
     <div id="root">
       <div
+        id="ahs-boot-card"
         style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#0f172a;"
       >
         <div
-          style="max-width:380px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,0.06);"
+          style="max-width:460px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,0.06);"
         >
-          <div style="font-size:15px;font-weight:700;color:#0f172a;">AHS Security Operations</div>
-          <p style="margin:8px 0 0;font-size:13px;color:#475569;">
+          <div id="ahs-boot-title" style="font-size:15px;font-weight:700;color:#0f172a;">
+            AHS Security Operations
+          </div>
+          <p id="ahs-boot-msg" style="margin:8px 0 0;font-size:13px;color:#475569;word-break:break-word;">
             Loading dispatch console and roster…
           </p>
         </div>
       </div>
     </div>
+
+    <script>
+      (function () {
+        var booted = false;
+
+        function showBootError(message) {
+          if (booted) return;
+          var titleEl = document.getElementById('ahs-boot-title');
+          var msgEl = document.getElementById('ahs-boot-msg');
+          if (titleEl) {
+            titleEl.textContent = 'Unable to load AHS Security Operations';
+            titleEl.style.color = '#9f1239';
+          }
+          if (msgEl) {
+            msgEl.textContent = String(message || 'Unknown startup error.');
+            msgEl.style.color = '#9f1239';
+            msgEl.style.background = '#fff1f2';
+            msgEl.style.border = '1px solid #fecdd3';
+            msgEl.style.borderRadius = '8px';
+            msgEl.style.padding = '10px 12px';
+            msgEl.style.marginTop = '12px';
+            msgEl.style.textAlign = 'left';
+            msgEl.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+            msgEl.style.fontSize = '12px';
+          }
+        }
+
+        function onWindowError(event) {
+          if (booted) return;
+          if (event && event.target && event.target !== window) {
+            var target = event.target;
+            var src = target.src || target.href || 'unknown resource';
+            var hint =
+              String(src).indexOf('/src/main.tsx') !== -1
+                ? ' (Unbuilt source detected: ensure GitHub Pages Source is set to "GitHub Actions" so dist/ is served.)'
+                : '';
+            showBootError('Failed to load asset: ' + src + hint);
+            return;
+          }
+          var errMsg =
+            (event && event.error && (event.error.message || String(event.error))) ||
+            (event && event.message) ||
+            'Runtime error during application startup.';
+          showBootError(errMsg);
+        }
+
+        function onUnhandledRejection(event) {
+          if (booted) return;
+          var reason = event && event.reason;
+          var msg =
+            reason && reason.message
+              ? reason.message
+              : typeof reason === 'string'
+                ? reason
+                : 'Unhandled async error during startup.';
+          showBootError(msg);
+        }
+
+        window.onerror = function (message, source, lineno, colno, error) {
+          if (booted) return false;
+          var detail =
+            (error && error.message) ||
+            String(message || 'Script error') +
+              (source ? ' (' + source + ':' + lineno + ':' + colno + ')' : '');
+          showBootError(detail);
+          return false;
+        };
+
+        window.addEventListener('error', onWindowError, true);
+        window.addEventListener('unhandledrejection', onUnhandledRejection);
+
+        window.__ahsClearBootListeners = function () {
+          booted = true;
+          window.onerror = null;
+          window.removeEventListener('error', onWindowError, true);
+          window.removeEventListener('unhandledrejection', onUnhandledRejection);
+        };
+      })();
+    </script>
+
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

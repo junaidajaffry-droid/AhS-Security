@@ -1,26 +1,7 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  GoogleAuthProvider,
-  getAuth,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type Auth,
-  type User,
-} from 'firebase/auth';
-import {
-  doc,
-  getDocFromServer,
-  getFirestore,
-  type Firestore,
-} from 'firebase/firestore';
-import {
-  getDownloadURL,
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  type FirebaseStorage,
-} from 'firebase/storage';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, User } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
+import type { FirebaseStorage } from 'firebase/storage';
 import { getAudioFileExtension } from '../utils/audioRecorder';
 
 export interface FirebaseClientConfig {
@@ -59,6 +40,13 @@ export interface FirestoreErrorInfo {
   };
 }
 
+export interface FirebaseServices {
+  app: FirebaseApp;
+  auth: Auth;
+  db: Firestore;
+  storage: FirebaseStorage | null;
+}
+
 const configModules = import.meta.glob<{ default: FirebaseClientConfig }>(
   '/firebase-applet-config.json',
   { eager: true }
@@ -77,22 +65,22 @@ function cleanEnvValue(value: string | undefined): string | undefined {
   return trimmed;
 }
 
-function resolveFirebaseConfig(): FirebaseClientConfig | null {
+export function resolveFirebaseConfig(): FirebaseClientConfig | null {
   try {
-    const envApiKey = cleanEnvValue(import.meta.env.VITE_FIREBASE_API_KEY);
-    const envProjectId = cleanEnvValue(import.meta.env.VITE_FIREBASE_PROJECT_ID);
-    const envAppId = cleanEnvValue(import.meta.env.VITE_FIREBASE_APP_ID);
-    const envAuthDomain = cleanEnvValue(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN);
+    const envApiKey = cleanEnvValue(import.meta.env?.VITE_FIREBASE_API_KEY);
+    const envProjectId = cleanEnvValue(import.meta.env?.VITE_FIREBASE_PROJECT_ID);
+    const envAppId = cleanEnvValue(import.meta.env?.VITE_FIREBASE_APP_ID);
+    const envAuthDomain = cleanEnvValue(import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN);
 
     if (envApiKey && envProjectId && envAppId && envAuthDomain) {
       return {
         apiKey: envApiKey,
         authDomain: envAuthDomain,
         projectId: envProjectId,
-        storageBucket: cleanEnvValue(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
-        messagingSenderId: cleanEnvValue(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+        storageBucket: cleanEnvValue(import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET),
+        messagingSenderId: cleanEnvValue(import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID),
         appId: envAppId,
-        firestoreDatabaseId: cleanEnvValue(import.meta.env.VITE_FIREBASE_DATABASE_ID),
+        firestoreDatabaseId: cleanEnvValue(import.meta.env?.VITE_FIREBASE_DATABASE_ID),
       };
     }
 
@@ -114,47 +102,74 @@ function resolveFirebaseConfig(): FirebaseClientConfig | null {
   return null;
 }
 
-let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
-let db: Firestore | null = null;
-let storage: FirebaseStorage | null = null;
+const resolvedConfig = resolveFirebaseConfig();
+export const isFirebaseConfigured = Boolean(resolvedConfig);
 
-try {
-  const resolvedConfig = resolveFirebaseConfig();
-  if (resolvedConfig) {
-    app = initializeApp(resolvedConfig);
-    auth = getAuth(app);
-    db = resolvedConfig.firestoreDatabaseId
-      ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
-      : getFirestore(app);
-    storage = resolvedConfig.storageBucket ? getStorage(app) : null;
-  }
-} catch (err) {
-  console.warn('Firebase initialization failed; continuing in Demo Mode:', err);
-  app = null;
-  auth = null;
-  db = null;
-  storage = null;
+let cachedServices: FirebaseServices | null = null;
+let initPromise: Promise<FirebaseServices | null> | null = null;
+
+export async function ensureFirebaseInitialized(): Promise<FirebaseServices | null> {
+  if (cachedServices) return cachedServices;
+  if (!resolvedConfig) return null;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      const [{ initializeApp }, { getAuth }, { getFirestore }, { getStorage }] =
+        await Promise.all([
+          import('firebase/app'),
+          import('firebase/auth'),
+          import('firebase/firestore'),
+          import('firebase/storage'),
+        ]);
+
+      const app = initializeApp(resolvedConfig);
+      const auth = getAuth(app);
+      const db = resolvedConfig.firestoreDatabaseId
+        ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
+        : getFirestore(app);
+
+      let storage: FirebaseStorage | null = null;
+      if (resolvedConfig.storageBucket) {
+        try {
+          storage = getStorage(app);
+        } catch (storageErr) {
+          console.warn('Firebase Storage unavailable:', storageErr);
+        }
+      }
+
+      cachedServices = { app, auth, db, storage };
+      return cachedServices;
+    } catch (err) {
+      console.warn('Lazy Firebase initialization failed; staying in Demo Mode:', err);
+      cachedServices = null;
+      return null;
+    }
+  })();
+
+  return initPromise;
 }
 
-export const isFirebaseConfigured = Boolean(app && auth && db);
-export { auth, db, storage };
+export function getFirebaseDbSync(): Firestore | null {
+  return cachedServices?.db ?? null;
+}
 
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  const currentUser = cachedServices?.auth.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth?.currentUser?.uid,
-      email: auth?.currentUser?.email,
-      emailVerified: auth?.currentUser?.emailVerified,
-      isAnonymous: auth?.currentUser?.isAnonymous,
-      tenantId: auth?.currentUser?.tenantId,
+      userId: currentUser?.uid,
+      email: currentUser?.email,
+      emailVerified: currentUser?.emailVerified,
+      isAnonymous: currentUser?.isAnonymous,
+      tenantId: currentUser?.tenantId,
       providerInfo:
-        auth?.currentUser?.providerData?.map((provider) => ({
+        currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) ?? [],
@@ -168,10 +183,13 @@ export function handleFirestoreError(
 
 let connectionTested = false;
 export async function testFirestoreConnection(): Promise<void> {
-  if (!db || connectionTested) return;
+  if (connectionTested) return;
+  const services = await ensureFirebaseInitialized();
+  if (!services) return;
   connectionTested = true;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    const { doc, getDocFromServer } = await import('firebase/firestore');
+    await getDocFromServer(doc(services.db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.warn('Firestore client appears offline; Demo Mode remains available.');
@@ -180,40 +198,62 @@ export async function testFirestoreConnection(): Promise<void> {
 }
 
 export function subscribeToFirebaseAuth(callback: (user: User | null) => void): () => void {
-  if (!auth) {
+  if (!resolvedConfig) {
     callback(null);
     return () => {};
   }
-  try {
-    return onAuthStateChanged(
-      auth,
-      callback,
-      (err) => {
-        console.warn('Firebase auth listener error; falling back to Demo Mode:', err);
-        callback(null);
-      }
-    );
-  } catch (err) {
-    console.warn('Unable to attach Firebase auth listener; using Demo Mode:', err);
-    callback(null);
-    return () => {};
-  }
+
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
+
+  void (async () => {
+    const services = await ensureFirebaseInitialized();
+    if (cancelled) return;
+    if (!services) {
+      callback(null);
+      return;
+    }
+    try {
+      const { onAuthStateChanged } = await import('firebase/auth');
+      if (cancelled) return;
+      unsub = onAuthStateChanged(
+        services.auth,
+        callback,
+        (err) => {
+          console.warn('Firebase auth listener error; falling back to Demo Mode:', err);
+          callback(null);
+        }
+      );
+    } catch (err) {
+      console.warn('Unable to attach Firebase auth listener; using Demo Mode:', err);
+      callback(null);
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export async function signInWithGooglePopup(): Promise<User> {
-  if (!auth) {
+  const services = await ensureFirebaseInitialized();
+  if (!services) {
     throw new Error('Firebase Authentication is not configured.');
   }
+  const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
   const provider = new GoogleAuthProvider();
-  const cred = await signInWithPopup(auth, provider);
+  const cred = await signInWithPopup(services.auth, provider);
   await testFirestoreConnection();
   return cred.user;
 }
 
 export async function signOutFirebase(): Promise<void> {
-  if (!auth) return;
+  const services = await ensureFirebaseInitialized();
+  if (!services) return;
   try {
-    await signOut(auth);
+    const { signOut } = await import('firebase/auth');
+    await signOut(services.auth);
   } catch (err) {
     console.warn('Sign out encountered an error:', err);
   }
@@ -225,13 +265,14 @@ export async function uploadVoiceMessageAudio(
   blob: Blob,
   mimeType: string
 ): Promise<string> {
-  if (!storage || !auth?.currentUser) {
-    // Clean local URL fallback for Demo Mode or when Storage bucket is unconfigured
+  const services = await ensureFirebaseInitialized();
+  if (!services?.storage || !services.auth.currentUser) {
     return URL.createObjectURL(blob);
   }
+  const { getDownloadURL, ref, uploadBytes } = await import('firebase/storage');
   const ext = getAudioFileExtension(mimeType);
   const path = `voice-messages/${officerId}/${messageId}.${ext}`;
-  const ref = storageRef(storage, path);
-  await uploadBytes(ref, blob, { contentType: mimeType || 'audio/webm' });
-  return getDownloadURL(ref);
+  const fileRef = ref(services.storage, path);
+  await uploadBytes(fileRef, blob, { contentType: mimeType || 'audio/webm' });
+  return getDownloadURL(fileRef);
 }

@@ -4,6 +4,12 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
+declare global {
+  interface Window {
+    __ahsClearBootListeners?: () => void;
+  }
+}
+
 function renderStartupError(root: HTMLElement, message: string) {
   root.replaceChildren();
   const wrapper = document.createElement('div');
@@ -44,19 +50,6 @@ function renderStartupError(root: HTMLElement, message: string) {
 const rootElement = document.getElementById('root');
 
 if (rootElement) {
-  let mounted = false;
-
-  const onStartupError = (event: ErrorEvent) => {
-    if (!mounted) {
-      renderStartupError(
-        rootElement,
-        event.error instanceof Error ? event.error.message : event.message || 'Startup error'
-      );
-    }
-  };
-
-  window.addEventListener('error', onStartupError);
-
   try {
     createRoot(rootElement).render(
       <StrictMode>
@@ -65,10 +58,8 @@ if (rootElement) {
         </ErrorBoundary>
       </StrictMode>
     );
-    mounted = true;
-    window.removeEventListener('error', onStartupError);
+    window.__ahsClearBootListeners?.();
   } catch (err) {
-    window.removeEventListener('error', onStartupError);
     console.error('Fatal startup error:', err);
     renderStartupError(
       rootElement,

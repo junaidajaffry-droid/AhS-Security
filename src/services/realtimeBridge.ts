@@ -1,19 +1,5 @@
 import type { User } from 'firebase/auth';
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-  where,
-  type Firestore,
-} from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import type {
   AuthSessionState,
   ChatMessage,
@@ -29,8 +15,12 @@ const BOOTSTRAP_ADMIN_EMAIL = 'junaidajaffry@gmail.com';
 const DEMO_CHANNEL_NAME = 'ahs-security-realtime';
 
 function timestampToIso(val: unknown, fallbackIso = new Date().toISOString()): string {
-  if (val instanceof Timestamp) {
-    return val.toDate().toISOString();
+  if (val && typeof (val as { toDate?: () => Date }).toDate === 'function') {
+    try {
+      return (val as { toDate: () => Date }).toDate().toISOString();
+    } catch {
+      return fallbackIso;
+    }
   }
   if (typeof val === 'string' && val.length > 0) {
     return val;
@@ -52,6 +42,8 @@ export async function resolveFirebaseUserSession(
 
   if (db && emailVerified) {
     try {
+      const { doc, getDoc, serverTimestamp, setDoc } = await import('firebase/firestore');
+
       if (!isAdmin) {
         const adminSnap = await getDoc(doc(db, 'admins', user.uid));
         if (adminSnap.exists()) {
@@ -113,6 +105,9 @@ export async function syncOfficerCanCommunicateToFirebase(
 ): Promise<void> {
   const path = `officers/${officer.id}`;
   try {
+    const { doc, getDoc, serverTimestamp, setDoc, updateDoc } = await import(
+      'firebase/firestore'
+    );
     const ref = doc(db, 'officers', officer.id);
     const snap = await getDoc(ref);
     if (snap.exists()) {
@@ -152,6 +147,9 @@ export async function publishGuardLocationToFirebase(
 ): Promise<void> {
   const path = `guardLocations/${location.officerId}`;
   try {
+    const { addDoc, collection, doc, serverTimestamp, setDoc } = await import(
+      'firebase/firestore'
+    );
     const payload: Record<string, unknown> = {
       officerId: location.officerId,
       officerUid: location.officerUid,
@@ -205,6 +203,7 @@ export async function publishChatMessageToFirebase(
 ): Promise<void> {
   const path = `conversations/${message.officerId}/messages/${message.id}`;
   try {
+    const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
     const docData: Record<string, unknown> = {
       id: message.id,
       officerId: message.officerId,
@@ -244,6 +243,7 @@ export async function markChatMessagesReadInFirebase(
   );
   if (unread.length === 0) return;
 
+  const { doc, updateDoc } = await import('firebase/firestore');
   await Promise.all(
     unread.map(async (m) => {
       const path = `conversations/${officerId}/messages/${m.id}`;
@@ -264,6 +264,7 @@ export async function createVideoCallInFirebase(
 ): Promise<void> {
   const path = `calls/${call.id}`;
   try {
+    const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
     await setDoc(doc(db, 'calls', call.id), {
       id: call.id,
       officerId: call.officerId,
@@ -287,6 +288,7 @@ export async function updateVideoCallInFirebase(
 ): Promise<void> {
   const path = `calls/${callId}`;
   try {
+    const { doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
     await updateDoc(doc(db, 'calls', callId), {
       ...patch,
       updatedAt: serverTimestamp(),
@@ -308,6 +310,7 @@ export async function addIceCandidateInFirebase(
   const subCol = fromRole === 'admin' ? 'callerCandidates' : 'calleeCandidates';
   const path = `calls/${callId}/${subCol}`;
   try {
+    const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
     await addDoc(collection(db, 'calls', callId, subCol), {
       candidate: candidate.candidate,
       sdpMid: candidate.sdpMid ?? null,
@@ -327,46 +330,66 @@ export function subscribeGuardLocationsFromFirebase(
   onUpdate: (locations: GuardLocation[]) => void
 ): () => void {
   const path = 'guardLocations';
-  const q =
-    session.role === 'admin'
-      ? collection(db, 'guardLocations')
-      : query(
-          collection(db, 'guardLocations'),
-          where('officerUid', '==', session.uid)
-        );
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const rows: GuardLocation[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          officerId: String(data.officerId ?? d.id),
-          officerUid: String(data.officerUid ?? ''),
-          officerName: String(data.officerName ?? 'Officer'),
-          site: String(data.site ?? ''),
-          lat: Number(data.lat ?? 51.5074),
-          lng: Number(data.lng ?? -0.1278),
-          accuracy: Number(data.accuracy ?? 25),
-          heading: typeof data.heading === 'number' ? data.heading : null,
-          speed: typeof data.speed === 'number' ? data.speed : null,
-          dutyStatus: data.dutyStatus ?? 'Off Duty',
-          gpsStatus: data.gpsStatus ?? 'Off Duty',
-          updatedAt: timestampToIso(data.updatedAt),
-          lastCheckInAt:
-            typeof data.lastCheckInAt === 'string' ? data.lastCheckInAt : undefined,
-        };
-      });
-      onUpdate(rows);
-    },
-    (err) => {
-      try {
-        handleFirestoreError(err, OperationType.LIST, path);
-      } catch (structuredErr) {
-        console.warn('Guard location subscription error; continuing with local state:', structuredErr);
-      }
-    }
-  );
+  void import('firebase/firestore')
+    .then(({ collection, onSnapshot, query, where }) => {
+      if (cancelled) return;
+      const q =
+        session.role === 'admin'
+          ? collection(db, 'guardLocations')
+          : query(
+              collection(db, 'guardLocations'),
+              where('officerUid', '==', session.uid)
+            );
+
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const rows: GuardLocation[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              officerId: String(data.officerId ?? d.id),
+              officerUid: String(data.officerUid ?? ''),
+              officerName: String(data.officerName ?? 'Officer'),
+              site: String(data.site ?? ''),
+              lat: Number(data.lat ?? 51.5074),
+              lng: Number(data.lng ?? -0.1278),
+              accuracy: Number(data.accuracy ?? 25),
+              heading: typeof data.heading === 'number' ? data.heading : null,
+              speed: typeof data.speed === 'number' ? data.speed : null,
+              dutyStatus: data.dutyStatus ?? 'Off Duty',
+              gpsStatus: data.gpsStatus ?? 'Off Duty',
+              updatedAt: timestampToIso(data.updatedAt),
+              lastCheckInAt:
+                typeof data.lastCheckInAt === 'string'
+                  ? data.lastCheckInAt
+                  : undefined,
+            };
+          });
+          onUpdate(rows);
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.LIST, path);
+          } catch (structuredErr) {
+            console.warn(
+              'Guard location subscription error; continuing with local state:',
+              structuredErr
+            );
+          }
+        }
+      );
+    })
+    .catch((err) => {
+      console.warn('Unable to attach guard location listener:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export function subscribeOfficerPermissionsFromFirebase(
@@ -374,27 +397,42 @@ export function subscribeOfficerPermissionsFromFirebase(
   session: AuthSessionState,
   onUpdate: (updates: Record<string, boolean>) => void
 ): () => void {
-  const q =
-    session.role === 'admin'
-      ? collection(db, 'officers')
-      : query(collection(db, 'officers'), where('ownerUid', '==', session.uid));
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const map: Record<string, boolean> = {};
-      snap.docs.forEach((d) => {
-        const data = d.data();
-        if (typeof data.canCommunicate === 'boolean') {
-          map[String(data.id ?? d.id)] = data.canCommunicate;
+  void import('firebase/firestore')
+    .then(({ collection, onSnapshot, query, where }) => {
+      if (cancelled) return;
+      const q =
+        session.role === 'admin'
+          ? collection(db, 'officers')
+          : query(collection(db, 'officers'), where('ownerUid', '==', session.uid));
+
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const map: Record<string, boolean> = {};
+          snap.docs.forEach((d) => {
+            const data = d.data();
+            if (typeof data.canCommunicate === 'boolean') {
+              map[String(data.id ?? d.id)] = data.canCommunicate;
+            }
+          });
+          onUpdate(map);
+        },
+        (err) => {
+          console.warn('Officer permissions listener error:', err);
         }
-      });
-      onUpdate(map);
-    },
-    (err) => {
-      console.warn('Officer permissions listener error:', err);
-    }
-  );
+      );
+    })
+    .catch((err) => {
+      console.warn('Unable to attach officer permissions listener:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export function subscribeConversationFromFirebase(
@@ -403,46 +441,63 @@ export function subscribeConversationFromFirebase(
   session: AuthSessionState,
   onMessages: (officerId: string, messages: ChatMessage[]) => void
 ): () => void {
-  const colRef = collection(db, 'conversations', officerId, 'messages');
-  const q =
-    session.role === 'admin'
-      ? query(colRef, orderBy('createdAt', 'asc'))
-      : query(
-          colRef,
-          where('officerUid', '==', session.uid),
-          orderBy('createdAt', 'asc')
-        );
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: ChatMessage[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: String(data.id ?? d.id),
-          officerId: String(data.officerId ?? officerId),
-          senderRole: data.senderRole === 'admin' ? 'admin' : 'officer',
-          senderName: String(data.senderName ?? ''),
-          type: data.type === 'voice' ? 'voice' : 'text',
-          text: typeof data.text === 'string' ? data.text : undefined,
-          audioUrl: typeof data.audioUrl === 'string' ? data.audioUrl : undefined,
-          audioMimeType:
-            typeof data.audioMimeType === 'string' ? data.audioMimeType : undefined,
-          audioDurationSec:
-            typeof data.audioDurationSec === 'number'
-              ? data.audioDurationSec
-              : undefined,
-          readByAdmin: Boolean(data.readByAdmin),
-          readByOfficer: Boolean(data.readByOfficer),
-          createdAt: timestampToIso(data.createdAt),
-        };
-      });
-      onMessages(officerId, list);
-    },
-    (err) => {
-      console.warn('Conversation subscription error:', err);
-    }
-  );
+  void import('firebase/firestore')
+    .then(({ collection, onSnapshot, orderBy, query, where }) => {
+      if (cancelled) return;
+      const colRef = collection(db, 'conversations', officerId, 'messages');
+      const q =
+        session.role === 'admin'
+          ? query(colRef, orderBy('createdAt', 'asc'))
+          : query(
+              colRef,
+              where('officerUid', '==', session.uid),
+              orderBy('createdAt', 'asc')
+            );
+
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const list: ChatMessage[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: String(data.id ?? d.id),
+              officerId: String(data.officerId ?? officerId),
+              senderRole: data.senderRole === 'admin' ? 'admin' : 'officer',
+              senderName: String(data.senderName ?? ''),
+              type: data.type === 'voice' ? 'voice' : 'text',
+              text: typeof data.text === 'string' ? data.text : undefined,
+              audioUrl: typeof data.audioUrl === 'string' ? data.audioUrl : undefined,
+              audioMimeType:
+                typeof data.audioMimeType === 'string'
+                  ? data.audioMimeType
+                  : undefined,
+              audioDurationSec:
+                typeof data.audioDurationSec === 'number'
+                  ? data.audioDurationSec
+                  : undefined,
+              readByAdmin: Boolean(data.readByAdmin),
+              readByOfficer: Boolean(data.readByOfficer),
+              createdAt: timestampToIso(data.createdAt),
+            };
+          });
+          onMessages(officerId, list);
+        },
+        (err) => {
+          console.warn('Conversation subscription error:', err);
+        }
+      );
+    })
+    .catch((err) => {
+      console.warn('Unable to attach conversation listener:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export function subscribeCallsFromFirebase(
@@ -450,36 +505,52 @@ export function subscribeCallsFromFirebase(
   session: AuthSessionState,
   onCalls: (calls: VideoCallSession[]) => void
 ): () => void {
-  const q =
-    session.role === 'admin'
-      ? collection(db, 'calls')
-      : query(collection(db, 'calls'), where('officerUid', '==', session.uid));
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: VideoCallSession[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: String(data.id ?? d.id),
-          officerId: String(data.officerId ?? ''),
-          officerUid: String(data.officerUid ?? ''),
-          officerName: String(data.officerName ?? ''),
-          adminUid: String(data.adminUid ?? ''),
-          adminName: String(data.adminName ?? 'Admin Control'),
-          status: data.status ?? 'ringing',
-          offerSdp: typeof data.offerSdp === 'string' ? data.offerSdp : undefined,
-          answerSdp: typeof data.answerSdp === 'string' ? data.answerSdp : undefined,
-          createdAt: timestampToIso(data.createdAt),
-          updatedAt: timestampToIso(data.updatedAt),
-        };
-      });
-      onCalls(list);
-    },
-    (err) => {
-      console.warn('Calls subscription error:', err);
-    }
-  );
+  void import('firebase/firestore')
+    .then(({ collection, onSnapshot, query, where }) => {
+      if (cancelled) return;
+      const q =
+        session.role === 'admin'
+          ? collection(db, 'calls')
+          : query(collection(db, 'calls'), where('officerUid', '==', session.uid));
+
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const list: VideoCallSession[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: String(data.id ?? d.id),
+              officerId: String(data.officerId ?? ''),
+              officerUid: String(data.officerUid ?? ''),
+              officerName: String(data.officerName ?? ''),
+              adminUid: String(data.adminUid ?? ''),
+              adminName: String(data.adminName ?? 'Admin Control'),
+              status: data.status ?? 'ringing',
+              offerSdp: typeof data.offerSdp === 'string' ? data.offerSdp : undefined,
+              answerSdp:
+                typeof data.answerSdp === 'string' ? data.answerSdp : undefined,
+              createdAt: timestampToIso(data.createdAt),
+              updatedAt: timestampToIso(data.updatedAt),
+            };
+          });
+          onCalls(list);
+        },
+        (err) => {
+          console.warn('Calls subscription error:', err);
+        }
+      );
+    })
+    .catch((err) => {
+      console.warn('Unable to attach calls listener:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export function subscribeIceCandidatesFromFirebase(
@@ -489,34 +560,50 @@ export function subscribeIceCandidatesFromFirebase(
   session: AuthSessionState,
   onCandidates: (candidates: IceCandidatePayload[]) => void
 ): () => void {
-  const remoteSubCol = viewerRole === 'admin' ? 'calleeCandidates' : 'callerCandidates';
-  const colRef = collection(db, 'calls', callId, remoteSubCol);
-  const q =
-    session.role === 'admin'
-      ? colRef
-      : query(colRef, where('officerUid', '==', session.uid));
+  let cancelled = false;
+  let unsub: (() => void) | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: IceCandidatePayload[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          candidate: String(data.candidate ?? ''),
-          sdpMid: typeof data.sdpMid === 'string' ? data.sdpMid : null,
-          sdpMLineIndex:
-            typeof data.sdpMLineIndex === 'number' ? data.sdpMLineIndex : null,
-          senderUid: String(data.senderUid ?? ''),
-          officerUid: String(data.officerUid ?? ''),
-        };
-      });
-      onCandidates(list);
-    },
-    (err) => {
-      console.warn('ICE candidates listener error:', err);
-    }
-  );
+  void import('firebase/firestore')
+    .then(({ collection, onSnapshot, query, where }) => {
+      if (cancelled) return;
+      const remoteSubCol =
+        viewerRole === 'admin' ? 'calleeCandidates' : 'callerCandidates';
+      const colRef = collection(db, 'calls', callId, remoteSubCol);
+      const q =
+        session.role === 'admin'
+          ? colRef
+          : query(colRef, where('officerUid', '==', session.uid));
+
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const list: IceCandidatePayload[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              candidate: String(data.candidate ?? ''),
+              sdpMid: typeof data.sdpMid === 'string' ? data.sdpMid : null,
+              sdpMLineIndex:
+                typeof data.sdpMLineIndex === 'number' ? data.sdpMLineIndex : null,
+              senderUid: String(data.senderUid ?? ''),
+              officerUid: String(data.officerUid ?? ''),
+            };
+          });
+          onCandidates(list);
+        },
+        (err) => {
+          console.warn('ICE candidates listener error:', err);
+        }
+      );
+    })
+    .catch((err) => {
+      console.warn('Unable to attach ICE candidates listener:', err);
+    });
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export type DemoBroadcastEvent =
@@ -545,23 +632,35 @@ export function createDemoRealtimeBridge(
     };
   }
 
-  const channel = new BroadcastChannel(DEMO_CHANNEL_NAME);
-  channel.onmessage = (event: MessageEvent<DemoBroadcastEvent>) => {
-    if (event.data && typeof event.data === 'object' && 'kind' in event.data) {
-      onEvent(event.data);
-    }
-  };
-
-  return {
-    publish: (ev) => {
-      try {
-        channel.postMessage(ev);
-      } catch {
-        // Ignore closed channel
+  try {
+    const channel = new BroadcastChannel(DEMO_CHANNEL_NAME);
+    channel.onmessage = (event: MessageEvent<DemoBroadcastEvent>) => {
+      if (event.data && typeof event.data === 'object' && 'kind' in event.data) {
+        onEvent(event.data);
       }
-    },
-    close: () => {
-      channel.close();
-    },
-  };
+    };
+
+    return {
+      publish: (ev) => {
+        try {
+          channel.postMessage(ev);
+        } catch {
+          // Ignore closed or restricted channel
+        }
+      },
+      close: () => {
+        try {
+          channel.close();
+        } catch {
+          // Ignore close error
+        }
+      },
+    };
+  } catch (err) {
+    console.warn('BroadcastChannel unavailable; using single-tab Demo Mode:', err);
+    return {
+      publish: () => {},
+      close: () => {},
+    };
+  }
 }
