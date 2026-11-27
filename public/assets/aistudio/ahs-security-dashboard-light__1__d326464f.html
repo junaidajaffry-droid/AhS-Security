@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AHS Security Ltd | Operations Dashboard</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --navy: #0a1628;
+    --accent: #0284c7;
+    --accent-2: #38bdf8;
+    --accent-soft: #e0f2fe;
+    --accent-line: #bae6fd;
+    --ok: #059669;
+    --ok-soft: #d1fae5;
+    --bad: #dc2626;
+    --bad-soft: #fee2e2;
+    --info-soft: #e0f2fe;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; transition: grid-template-columns .3s; }
+  .app.collapsed { grid-template-columns: 72px 1fr; }
+
+  /* Sidebar */
+  aside { background: var(--card); border-right: 1px solid var(--line); padding: 1rem .8rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: .6rem; padding: .3rem .5rem 1.2rem; font-weight: 800; font-size: 1.05rem; white-space: nowrap; overflow: hidden; }
+  .brand-mark { flex: 0 0 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 900; }
+  .brand b { color: var(--accent); }
+  .nav-group { font-size: .8rem; font-weight: 700; color: var(--text); padding: 1rem .6rem .4rem; white-space: nowrap; }
+  .nav-item { width: 100%; display: flex; align-items: center; gap: .7rem; background: none; border: 0; text-align: left; padding: .6rem .7rem; border-radius: 10px; color: var(--muted); transition: background .2s, color .2s; white-space: nowrap; }
+  .nav-item:hover { background: #f8fafc; color: var(--text); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .nav-item .ic { flex: 0 0 18px; text-align: center; }
+  .nav-item .chev { margin-left: auto; font-size: .8rem; opacity: .6; }
+  .app.collapsed .nav-item span.lbl, .app.collapsed .nav-group, .app.collapsed .brand span.name { display: none; }
+  .app.collapsed .nav-item { justify-content: center; }
+  .app.collapsed .nav-item .chev { display: none; }
+
+  /* Topbar */
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: .8rem; padding: .9rem 1.4rem; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; color: var(--muted); transition: border-color .2s, color .2s; }
+  .icon-btn:hover { border-color: var(--accent-2); color: var(--accent); }
+  .topbar .spacer { flex: 1; }
+  .search { border: 1px solid var(--line); background: #f8fafc; border-radius: 10px; padding: .55rem .8rem; min-width: 260px; outline: none; }
+  .search:focus { border-color: var(--accent-2); background: #fff; }
+  .profile { display: flex; align-items: center; gap: .6rem; padding: .25rem .6rem .25rem .25rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #7dd3fc, #0284c7); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+
+  .content { padding: 1.4rem; }
+  footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding: 1rem 1.4rem; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--line); background: var(--card); }
+  footer a { color: var(--muted); margin-left: 1rem; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Page heading */
+  .crumb { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.2rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; }
+  .crumb h1 { font-size: 1rem; font-weight: 700; }
+  .crumb span { color: var(--muted); font-size: .85rem; }
+
+  .greet { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.2rem; }
+  .greet h2 { font-size: 1.25rem; font-weight: 700; }
+  .greet p { color: var(--muted); font-size: .85rem; }
+  .range { display: inline-flex; border: 1px solid var(--accent-line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .range button { border: 0; background: none; padding: .5rem .9rem; color: var(--accent); font-weight: 600; font-size: .85rem; }
+  .range button.on { background: var(--navy); color: #fff; }
+  .range button + button { border-left: 1px solid var(--accent-line); }
+
+  .label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 1.2rem 0 .6rem; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.03); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .9rem; gap: .6rem; }
+  .card-head h3 { font-size: .95rem; font-weight: 700; display: flex; align-items: center; gap: .45rem; }
+  .card-head small { color: var(--muted); font-size: .8rem; }
+  .btn-sm { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: .35rem .75rem; font-size: .8rem; font-weight: 600; color: var(--text); }
+  .btn-sm:hover { border-color: var(--accent-2); }
+  .btn-sm.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .empty { text-align: center; color: var(--muted); padding: 1.6rem .5rem; font-size: .85rem; }
+  .empty .em-ic { font-size: 1.4rem; opacity: .5; margin-bottom: .3rem; }
+
+  .grid { display: grid; gap: 1rem; }
+  .g-4 { grid-template-columns: repeat(4, 1fr); }
+  .g-3 { grid-template-columns: repeat(3, 1fr); }
+  .g-2 { grid-template-columns: repeat(2, 1fr); }
+  .g-main { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 1200px) { .g-4 { grid-template-columns: repeat(2, 1fr); } .g-3 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 900px) { .g-main, .g-2, .g-3 { grid-template-columns: 1fr; } .search { display: none; } .app, .app.collapsed { grid-template-columns: 1fr; } aside { position: relative; height: auto; } }
+
+  /* Attention */
+  .attn { display: flex; align-items: center; gap: .9rem; }
+  .attn-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); font-size: 1.1rem; flex: 0 0 40px; }
+  .attn-ic.bad { background: var(--bad-soft); color: var(--bad); }
+  .attn-ic.info { background: var(--info-soft); color: var(--accent); }
+  .attn b { display: block; font-size: .92rem; }
+  .attn small { color: var(--muted); font-size: .82rem; }
+  .attn-list { display: grid; gap: .6rem; width: 100%; }
+  .attn-list .row { display: flex; align-items: center; gap: .9rem; padding: .6rem .7rem; border-radius: 10px; background: #f8fafc; }
+
+  /* KPI cards */
+  .kpi { display: flex; flex-direction: column; gap: .6rem; }
+  .kpi-top { display: flex; align-items: center; gap: .8rem; }
+  .kpi-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.05rem; flex: 0 0 40px; }
+  .kpi-ic.ac { background: var(--accent-soft); color: var(--accent); }
+  .kpi-ic.ok { background: var(--ok-soft); color: var(--ok); }
+  .kpi-ic.bad { background: var(--bad-soft); color: var(--bad); }
+  .kpi-ic.sl { background: #e2e8f0; color: #475569; }
+  .kpi .k-lbl { color: var(--muted); font-size: .82rem; }
+  .kpi .k-val { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kpi .k-sub { font-size: .78rem; color: var(--muted); }
+  .kpi .k-sub.ok { color: var(--ok); }
+  .kpi .k-sub.bad { color: var(--bad); }
+
+  /* Lists and tables */
+  .list { list-style: none; display: grid; gap: .55rem; }
+  .list li { display: flex; align-items: center; gap: .7rem; padding: .6rem .3rem; border-bottom: 1px solid var(--line); }
+  .list li:last-child { border-bottom: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+  .list .t { font-weight: 600; }
+  .list .s { color: var(--muted); font-size: .8rem; }
+  .list .meta { margin-left: auto; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  .bar-row { display: grid; gap: .45rem; }
+  .bar-row .br { display: grid; grid-template-columns: 1fr auto; font-size: .85rem; }
+  .bar-row .track { grid-column: 1 / -1; height: 8px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+  .bar-row .fill { height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 6px; width: 0; transition: width 1s cubic-bezier(.2,.7,.2,1); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th, td { text-align: left; padding: .7rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+  tr:hover td { background: #f8fafc; }
+
+  .pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; }
+  .pill.ok { background: var(--ok-soft); color: #047857; }
+  .pill.bad { background: var(--bad-soft); color: #b91c1c; }
+  .pill.info { background: var(--info-soft); color: #0369a1; }
+  .pill.mute { background: #f1f5f9; color: #475569; }
+  .pill.solid-bad { background: var(--bad); color: #fff; }
+  .pill.solid-ok { background: var(--ok); color: #fff; }
+  .pill.solid-info { background: var(--accent); color: #fff; }
+
+  /* Chart */
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { width: 100%; height: 280px; display: block; }
+  .chart-wrap .axis { font-size: 11px; fill: var(--muted); }
+  .chart-wrap .grid-line { stroke: #eef2f7; }
+
+  /* Calendar */
+  .cal-tools { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .cal-tools .nav-btns { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .cal-tools .nav-btns button { border: 0; background: #fff; width: 34px; height: 34px; font-size: 1rem; color: var(--muted); }
+  .cal-tools .nav-btns button + button { border-left: 1px solid var(--line); }
+  .cal-tools .nav-btns button:hover { color: var(--accent); }
+  .cal-title { font-weight: 700; font-size: .95rem; min-width: 150px; text-align: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-left: auto; }
+  .seg button { border: 0; background: #fff; padding: .4rem .75rem; font-size: .8rem; color: var(--muted); font-weight: 600; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-top: .9rem; }
+  .cal-grid .dh { padding: .5rem; font-size: .74rem; font-weight: 700; color: var(--muted); text-align: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #f8fafc; }
+  .cal-grid .cell { min-height: 96px; padding: .4rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: .8rem; cursor: pointer; transition: background .15s; }
+  .cal-grid .cell:hover { background: #f8fafc; }
+  .cal-grid .cell.out { color: #cbd5e1; background: #fcfdfe; }
+  .cal-grid .cell.sel { background: var(--accent-soft); }
+  .cal-grid .cell .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; }
+  .cal-grid .cell.today .num { background: var(--navy); color: #fff; }
+  .chip { display: block; font-size: .7rem; padding: .15rem .4rem; border-radius: 5px; margin-top: .25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .chip.day { background: var(--accent-soft); color: #0369a1; }
+  .chip.night { background: #1e3a5f; color: #e0f2fe; }
+  .chip.leave { background: var(--bad-soft); color: #b91c1c; }
+  .more { font-size: .7rem; color: var(--muted); margin-top: .2rem; }
+  .agenda { display: grid; gap: .5rem; margin-top: .9rem; }
+  .agenda .ev { display: flex; align-items: center; gap: .8rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; }
+  .agenda .ev .time { font-weight: 700; color: var(--accent); min-width: 90px; font-variant-numeric: tabular-nums; }
+
+  /* Module view */
+  .module-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: .6rem; }
+  .module-head h2 { font-size: 1.1rem; }
+  .module-head p { color: var(--muted); font-size: .85rem; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 22px; right: 22px; background: var(--navy); color: #fff; padding: .8rem 1.1rem; border-radius: 12px; box-shadow: 0 20px 40px rgba(15,23,42,.25); transform: translateY(120px); opacity: 0; transition: transform .35s, opacity .35s; z-index: 50; font-size: .88rem; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Modal */
+  .modal-back { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; place-items: center; z-index: 40; }
+  .modal-back.show { display: grid; }
+  .modal { background: var(--card); border-radius: 16px; padding: 1.3rem; width: min(440px, 92vw); box-shadow: 0 30px 60px rgba(15,23,42,.25); }
+  .modal h3 { margin-bottom: .8rem; }
+  .modal .row { display: flex; justify-content: space-between; padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .modal .row span:first-child { color: var(--muted); }
+  .modal .actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside>
+    <div class="brand"><div class="brand-mark">A</div><span class="name">AHS <b>Security</b></span></div>
+
+    <div class="nav-group">Home</div>
+    <button class="nav-item active" data-view="dashboard"><span class="ic">◎</span><span class="lbl">Dashboard</span></button>
+    <button class="nav-item" data-module="staff"><span class="ic">👥</span><span class="lbl">Staff Management</span><span class="chev">›</span></button>
+
+    <div class="nav-group">Operations</div>
+    <button class="nav-item" data-view="calendar"><span class="ic">📅</span><span class="lbl">Scheduling</span><span class="chev">›</span></button>
+    <button class="nav-item" data-module="attendance"><span class="ic">✔</span><span class="lbl">Attendance</span></button>
+    <button class="nav-item" data-module="extra"><span class="ic">➕</span><span class="lbl">Extra Cover</span></button>
+    <button class="nav-item" data-module="leave"><span class="ic">⊘</span><span class="lbl">Leave</span><span class="chev">›</span></button>
+    <button class="nav-item" data-module="incident"><span class="ic">🛡</span><span class="lbl">Incident</span></button>
+    <button class="nav-item" data-module="complainant"><span class="ic">⇄</span><span class="lbl">Complainant</span></button>
+    <button class="nav-item" data-module="duty"><span class="ic">⏱</span><span class="lbl">Duty Times</span></button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="toggleSide" aria-label="Toggle sidebar">☰</button>
+      <input class="search" id="search" placeholder="Search guards, clients, sites…" aria-label="Search">
+      <div class="spacer"></div>
+      <button class="icon-btn" title="Language" aria-label="Language">🌐</button>
+      <button class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+      <div class="profile"><div class="avatar">AH</div><span style="font-size:.85rem;font-weight:600">Admin</span></div>
+    </header>
+
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="crumb"><h1>Dashboard</h1><span>Dashboard</span></div>
+
+        <div class="greet">
+          <div>
+            <h2 id="greeting">Good evening, Admin</h2>
+            <p id="todayDate"></p>
+          </div>
+          <div class="range" id="rangeToggle">
+            <button data-r="7">Last 7 days</button>
+            <button data-r="30" class="on">Last 30 days</button>
+            <button data-r="90">Last 90 days</button>
+          </div>
+        </div>
+
+        <div class="label">Needs your attention</div>
+        <div class="card"><div class="attn-list" id="attention"></div></div>
+
+        <div class="label">Performance · <span id="perfRangeLbl">last 30 days</span></div>
+        <div class="grid g-4">
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic sl">⏱</div><div><div class="k-lbl">Hours worked</div><div class="k-val" id="kHours">0</div></div></div><div class="k-sub" id="kHoursSub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic ok">£</div><div><div class="k-lbl">Payments received</div><div class="k-val" id="kPay">£0</div></div></div><div class="k-sub ok" id="kPaySub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic bad">⚠</div><div><div class="k-lbl">Incidents</div><div class="k-val" id="kInc">0</div></div></div><div class="k-sub" id="kIncSub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic ac">▤</div><div><div class="k-lbl">Money owed to you</div><div class="k-val" id="kOwed">£0</div></div></div><div class="k-sub" id="kOwedSub"></div></div>
+        </div>
+
+        <div class="label" id="todayLabel">Today · 0 of 0 guards on duty now</div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>🛡 Today's Roster</h3><button class="btn-sm" data-go="calendar">Calendar</button></div>
+            <div id="rosterToday"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>📋 Ending Soon</h3></div>
+            <div id="endingSoon"></div>
+          </div>
+        </div>
+
+        <div class="grid g-main" style="margin-top:1rem">
+          <div class="card">
+            <div class="card-head"><h3>🏢 Busiest Clients · Last 30 Days</h3></div>
+            <div id="busiest"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>⚠ Recent Incidents</h3><button class="btn-sm" data-module="incident">All</button></div>
+            <div id="recentInc"></div>
+          </div>
+        </div>
+
+        <div class="label">Overview</div>
+        <div class="grid g-4">
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic ok">👥</div><div><div class="k-lbl">Total Guard</div><div class="k-val" id="ovGuards">0</div></div></div><div class="k-sub" id="ovGuardsSub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic ac">▣</div><div><div class="k-lbl">Total Client</div><div class="k-val" id="ovClients">0</div></div></div><div class="k-sub" id="ovClientsSub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic sl">⟲</div><div><div class="k-lbl">Leaves</div><div class="k-val" id="ovLeaves">0</div></div></div><div class="k-sub" id="ovLeavesSub"></div></div>
+          <div class="card kpi"><div class="kpi-top"><div class="kpi-ic bad">▭</div><div><div class="k-lbl">Contract</div><div class="k-val" id="ovContracts">0</div></div></div><div class="k-sub" id="ovContractsSub"></div></div>
+        </div>
+
+        <div class="grid g-main" style="margin-top:1rem">
+          <div>
+            <div class="card" style="margin-bottom:1rem">
+              <div class="card-head"><h3>Today &amp; Tomorrow Leaves</h3></div>
+              <div class="table-wrap"><table><thead><tr><th>Guard name</th><th>Start date</th><th>End date</th><th>When?</th></tr></thead><tbody id="leavesBody"></tbody></table></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Current Month Contract Expiry</h3></div>
+              <div class="table-wrap"><table><thead><tr><th>Contract</th><th>Client</th><th>Start date</th><th>End date</th></tr></thead><tbody id="contractBody"></tbody></table></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Analysis Report</h3><small>Expense overview · 2026</small></div>
+            <div class="chart-wrap" id="chartWrap"></div>
+          </div>
+        </div>
+
+        <div class="grid g-main" style="margin-top:1rem">
+          <div class="card">
+            <div class="card-head"><h3>Today Incident</h3></div>
+            <div class="table-wrap"><table><thead><tr><th>Incident no</th><th>Name</th><th>Client name</th><th>Reporter</th></tr></thead><tbody id="todayIncBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Schedule</h3></div>
+            <div class="cal-tools">
+              <div class="nav-btns"><button id="calPrev" aria-label="Previous">‹</button><button id="calNext" aria-label="Next">›</button></div>
+              <button class="btn-sm" id="calToday">today</button>
+              <div class="cal-title" id="calTitle"></div>
+              <div class="seg" id="calMode">
+                <button data-m="month" class="on">month</button>
+                <button data-m="week">week</button>
+                <button data-m="day">day</button>
+                <button data-m="list">list</button>
+              </div>
+            </div>
+            <div id="calBody"></div>
+          </div>
+        </div>
+
+        <div class="grid g-main" style="margin-top:1rem">
+          <div class="card">
+            <div class="card-head"><h3>Today Complainant</h3></div>
+            <div class="table-wrap"><table><thead><tr><th>Title</th><th>Reported by</th><th>Against</th><th>Priority</th><th>Status</th></tr></thead><tbody id="complainBody"></tbody></table></div>
+          </div>
+          <div></div>
+        </div>
+      </section>
+
+      <!-- MODULE VIEWS -->
+      <section class="view" id="view-module">
+        <div class="crumb"><h1 id="modTitle">Module</h1><span>Operations</span></div>
+        <div class="card">
+          <div class="module-head"><div><h2 id="modHeading"></h2><p id="modSub"></p></div><button class="btn-sm primary" id="modAdd">+ Add new</button></div>
+          <div class="table-wrap"><table><thead id="modHead"></thead><tbody id="modBody"></tbody></table></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <span>Copyright 2026 © AHS Security Ltd. All rights reserved.</span>
+      <span><a href="#">Privacy Policy</a><a href="#">Terms &amp; Conditions</a></span>
+    </footer>
+  </div>
+</div>
+
+<div class="modal-back" id="modal"><div class="modal" role="dialog" aria-modal="true"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="actions"><button class="btn-sm" id="modalClose">Close</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const gbp = n => "£" + Math.round(n).toLocaleString("en-GB");
+const pill = (t, c) => `<span class="pill ${c}">${t}</span>`;
+const fmtDate = d => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2300);
+}
+function openModal(title, html) { $("#modalTitle").textContent = title; $("#modalBody").innerHTML = html; $("#modal").classList.add("show"); }
+$("#modalClose").onclick = () => $("#modal").classList.remove("show");
+$("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.remove("show"); };
+
+/* ---------- Sample data (demo) ---------- */
+const guards = [
+  { name: "James Okafor", status: "active" }, { name: "Priya Sharma", status: "active" },
+  { name: "Daniel Reid", status: "active" }, { name: "Amira Hussain", status: "active" },
+  { name: "Tom Walsh", status: "active" }, { name: "Chidi Nwosu", status: "inactive" },
+  { name: "Sophie Clarke", status: "active" }, { name: "Liam Patel", status: "inactive" }
+];
+const clientsList = [
+  { name: "Northbridge Estates", ref: "#CLI-1001", hours: 412 },
+  { name: "Midland Health Trust", ref: "#CLI-1002", hours: 366 },
+  { name: "Oakline Retail", ref: "#CLI-1003", hours: 210 },
+  { name: "Aire Property Group", ref: "#CLI-1004", hours: 148 }
+];
+const rosterToday = [
+  { time: "06:00–18:00", guard: "James Okafor", site: "Canary Wharf Tower", status: "On duty" },
+  { time: "18:00–06:00", guard: "Priya Sharma", site: "Birmingham Hospital", status: "Scheduled" },
+  { time: "18:00–06:00", guard: "Daniel Reid", site: "Manchester Retail Park", status: "Open" }
+];
+const endingSoon = [
+  { t: "SIA licence · Priya Sharma", s: "Expires 02 Dec 2026", days: 7 },
+  { t: "First aid training · Amira Hussain", s: "Expires 15 Dec 2026", days: 20 },
+  { t: "Door supervisor course · Liam Patel", s: "Expires 22 Dec 2026", days: 27 }
+];
+const incidents = [
+  { ref: "INC-1042", site: "Canary Wharf Tower", type: "Unauthorised access", by: "James Okafor", sev: "High", client: "Northbridge Estates", offset: 0 },
+  { ref: "INC-1041", site: "Birmingham Hospital", type: "Verbal abuse", by: "Daniel Reid", sev: "Medium", client: "Midland Health Trust", offset: -1 },
+  { ref: "INC-1039", site: "Leeds Office Campus", type: "Lost access card", by: "Amira Hussain", sev: "Low", client: "Aire Property Group", offset: -2 }
+];
+const leaves = [
+  { guard: "Ojobor Kenneth", start: new Date(2026, 4, 27), end: new Date(2026, 6, 6), when: "Today" },
+  { guard: "Tom Walsh", start: new Date(2026, 10, 26), end: new Date(2026, 10, 28), when: "Tomorrow" }
+];
+const contracts = [
+  { no: "#CON-0006", client: "Alex Johnson - #CLI-0007", start: new Date(2026, 4, 8), end: new Date(2026, 4, 15) },
+  { no: "#CON-0007", client: "Alex Johnson - #CLI-0008", start: new Date(2026, 4, 8), end: new Date(2026, 4, 15) },
+  { no: "#CON-0008", client: "New User - #CLI-0009", start: new Date(2026, 4, 1), end: new Date(2026, 4, 30) }
+];
+const todayIncidents = [
+  { no: "#INC-000INC002", name: "Incident 3", client: "Hiroshi Tanaka", reporter: "SecureGuard Inc." },
+  { no: "#INC-000INC006", name: "Incident 5", client: "Juan Rodriguez", reporter: "GuardPro Services" }
+];
+const complaints = [
+  { title: "Late patrol", by: "Mohammed", against: "Hiroshi Tanaka", pri: "High", status: "Closed" },
+  { title: "Rude conduct", by: "Edwin D. Rodriguez", against: "Keely May", pri: "High", status: "Closed" }
+];
+const perf = {
+  7: { hours: 312, pay: 18400, inc: 2, owed: 6200, hoursSub: "vs 288 prev. 7 days", paySub: "▲ 9% vs previous", incSub: "1 open", owedSub: "1 overdue" },
+  30: { hours: 1284, pay: 74200, inc: 7, owed: 18420, hoursSub: "vs 1,190 prev. 30 days", paySub: "▲ 6% vs previous", incSub: "2 open", owedSub: "3 overdue" },
+  90: { hours: 3760, pay: 211600, inc: 19, owed: 24900, hoursSub: "vs 3,410 prev. 90 days", paySub: "▲ 11% vs previous", incSub: "4 open", owedSub: "5 overdue" }
+};
+const monthly = [3100, 3900, 3500, 4900, 5400, 6000, 7000, 9600, 8800, 7600, 6900, 6400];
+const monthLbl = ["Jan-2026","Feb-2026","Mar-2026","Apr-2026","May-2026","Jun-2026","Jul-2026","Aug-2026","Sep-2026","Oct-2026","Nov-2026","Dec-2026"];
+
+/* Calendar events, relative to today */
+const events = [];
+const evTemplates = [
+  { t: "Canary Wharf Tower", g: "James Okafor", type: "day", tm: "06:00–18:00" },
+  { t: "Birmingham Hospital", g: "Priya Sharma", type: "night", tm: "18:00–06:00" },
+  { t: "Manchester Retail Park", g: "Daniel Reid", type: "night", tm: "18:00–06:00" },
+  { t: "Leeds Office Campus", g: "Amira Hussain", type: "day", tm: "08:00–20:00" },
+  { t: "London Estate", g: "Sophie Clarke", type: "day", tm: "06:00–18:00" },
+  { t: "Leave · Tom Walsh", g: "Tom Walsh", type: "leave", tm: "All day" }
+];
+for (let d = -14; d <= 40; d++) {
+  const day = addDays(today, d);
+  const count = (d + 14) % 3 === 0 ? 3 : 2;
+  for (let i = 0; i < count; i++) {
+    const tpl = evTemplates[(d + 20 + i * 2) % evTemplates.length];
+    if (tpl.type === "leave" && (d + i) % 4 !== 0) continue;
+    events.push({ date: day, ...tpl });
+  }
+}
+
+/* ---------- Greeting ---------- */
+(function greet() {
+  const h = new Date().getHours();
+  const part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  $("#greeting").textContent = `${part}, Admin`;
+  $("#todayDate").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+})();
+
+/* ---------- Needs attention ---------- */
+function renderAttention() {
+  const items = [
+    { ic: "bad", ico: "!", t: "SIA expiring: Priya Sharma", s: "Expires 02 Dec 2026 · Renew before next rota" },
+    { ic: "bad", ico: "!", t: "Open night shift: Manchester Retail Park", s: "Cover needed today 18:00–06:00" },
+    { ic: "info", ico: "i", t: "Client invoice overdue: Oakline Retail", s: "£6,190 · 14 days late" }
+  ];
+  $("#attention").innerHTML = items.map(i => `
+    <div class="row"><div class="attn-ic ${i.ic}">${i.ico}</div><div><b>${i.t}</b><small>${i.s}</small></div>
+    <button class="btn-sm" style="margin-left:auto" data-toast="Opened: ${i.t}">Review</button></div>`).join("");
+}
+
+/* ---------- Performance (range-aware) ---------- */
+let range = 30;
+function renderPerf() {
+  const p = perf[range];
+  $("#perfRangeLbl").textContent = `last ${range} days`;
+  $("#kHours").textContent = p.hours.toLocaleString("en-GB") + " h";
+  $("#kHoursSub").textContent = p.hoursSub;
+  $("#kPay").textContent = gbp(p.pay);
+  $("#kPaySub").textContent = p.paySub;
+  $("#kInc").textContent = p.inc;
+  $("#kIncSub").textContent = p.incSub;
+  $("#kOwed").textContent = gbp(p.owed);
+  $("#kOwedSub").textContent = p.owedSub;
+  $("#kOwedSub").className = "k-sub bad";
+  $$("#rangeToggle button").forEach(b => b.classList.toggle("on", +b.dataset.r === range));
+}
+$("#rangeToggle").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  range = +b.dataset.r; renderPerf(); renderBusiest();
+});
+
+/* ---------- Today's roster & ending soon ---------- */
+function renderRoster() {
+  const onDuty = rosterToday.filter(r => r.status === "On duty").length;
+  $("#todayLabel").textContent = `Today · ${onDuty} of ${rosterToday.length} guards on duty now`;
+  $("#rosterToday").innerHTML = rosterToday.length ? `<ul class="list">${rosterToday.map(r => {
+    const c = r.status === "On duty" ? "ok" : r.status === "Open" ? "bad" : "info";
+    return `<li><span class="dot" style="background:var(--${c === "ok" ? "ok" : c === "bad" ? "bad" : "accent"})"></span><div><div class="t">${r.guard}</div><div class="s">${r.site} · ${r.time}</div></div>${pill(r.status, c)}</li>`;
+  }).join("")}</ul>` : `<div class="empty"><div class="em-ic">📅</div>No shifts today.</div>`;
+}
+function renderEnding() {
+  $("#endingSoon").innerHTML = endingSoon.length ? `<ul class="list">${endingSoon.map(e =>
+    `<li><div><div class="t">${e.t}</div><div class="s">${e.s}</div></div>${pill(e.days + " days", e.days <= 7 ? "bad" : "info")}</li>`).join("")}</ul>`
+    : `<div class="empty"><div class="em-ic">✓</div>No permits or trainings ending within 30 days.</div>`;
+}
+
+/* ---------- Busiest clients & incidents ---------- */
+function renderBusiest() {
+  const max = Math.max(...clientsList.map(c => c.hours));
+  $("#busiest").innerHTML = `<div class="bar-row">${clientsList.map(c => `
+    <div class="br"><span><b>${c.name}</b> <span style="color:var(--muted)">${c.ref}</span></span><span>${c.hours} h</span>
+    <div class="track"><div class="fill" data-w="${(c.hours / max) * 100}"></div></div></div>`).join("")}</div>`;
+  requestAnimationFrame(() => $$("#busiest .fill").forEach(f => f.style.width = f.dataset.w + "%"));
+}
+function renderRecentInc() {
+  $("#recentInc").innerHTML = `<ul class="list">${incidents.map(i => {
+    const c = i.sev === "High" ? "bad" : i.sev === "Medium" ? "info" : "ok";
+    return `<li><span class="dot" style="background:var(--${c === "bad" ? "bad" : c === "ok" ? "ok" : "accent"})"></span><div><div class="t">${i.type}</div><div class="s">${i.site} · ${i.by}</div></div><span class="meta">${i.ref}</span></li>`;
+  }).join("")}</ul>`;
+}
+
+/* ---------- Overview ---------- */
+function renderOverview() {
+  const active = guards.filter(g => g.status === "active").length;
+  const inactive = guards.length - active;
+  $("#ovGuards").textContent = guards.length;
+  $("#ovGuardsSub").innerHTML = `Active: <b>${active}</b> · Inactive: <b>${inactive}</b>`;
+  $("#ovClients").textContent = clientsList.length;
+  $("#ovClientsSub").innerHTML = `Active: <b>11</b> · Inactive: <b>0</b>`;
+  const todayL = leaves.filter(l => l.when === "Today").length;
+  const tomL = leaves.filter(l => l.when === "Tomorrow").length;
+  $("#ovLeaves").textContent = leaves.length;
+  $("#ovLeavesSub").innerHTML = `Today: <b>${todayL}</b> · Tomorrow: <b>${tomL}</b>`;
+  $("#ovContracts").textContent = contracts.length;
+  $("#ovContractsSub").innerHTML = `Pending: <b>5</b> · Running: <b>5</b>`;
+}
+
+/* ---------- Tables ---------- */
+function renderTables() {
+  $("#leavesBody").innerHTML = leaves.map(l => `<tr><td>${l.guard}</td><td>${fmtDate(l.start)}</td><td>${fmtDate(l.end)}</td><td>${pill(l.when, l.when === "Today" ? "solid-bad" : "info")}</td></tr>`).join("");
+  $("#contractBody").innerHTML = contracts.map(c => `<tr><td>${c.no}</td><td>${c.client}</td><td>${fmtDate(c.start)}</td><td>${fmtDate(c.end)}</td></tr>`).join("");
+  $("#todayIncBody").innerHTML = todayIncidents.map(i => `<tr><td>${i.no}</td><td>${i.name}</td><td>${i.client}</td><td>${i.reporter}</td></tr>`).join("");
+  $("#complainBody").innerHTML = complaints.map(c => `<tr><td>${c.title}</td><td>${c.by}</td><td>${c.against}</td><td>${pill(c.pri, c.pri === "High" ? "solid-bad" : "info")}</td><td>${pill(c.status, c.status === "Closed" ? "ok" : "info")}</td></tr>`).join("");
+}
+
+/* ---------- Analysis chart (smooth SVG line) ---------- */
+function renderChart() {
+  const W = 620, H = 280, padL = 48, padR = 12, padT = 12, padB = 46;
+  const min = 3000, max = 10000;
+  const x = i => padL + (i / (monthly.length - 1)) * (W - padL - padR);
+  const y = v => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
+  let d = `M ${x(0)} ${y(monthly[0])}`;
+  for (let i = 1; i < monthly.length; i++) {
+    const cx = (x(i - 1) + x(i)) / 2;
+    d += ` C ${cx} ${y(monthly[i - 1])}, ${cx} ${y(monthly[i])}, ${x(i)} ${y(monthly[i])}`;
+  }
+  const area = d + ` L ${x(monthly.length - 1)} ${H - padB} L ${x(0)} ${H - padB} Z`;
+  let grid = "";
+  for (let v = min; v <= max; v += 1000) {
+    grid += `<line class="grid-line" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+    grid += `<text class="axis" x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  const labels = monthLbl.map((l, i) => `<text class="axis" transform="translate(${x(i)},${H - padB + 14}) rotate(-40)" text-anchor="end">${l}</text>`).join("");
+  $("#chartWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Expense overview line chart">
+      <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ef4444" stop-opacity=".18"/><stop offset="1" stop-color="#ef4444" stop-opacity="0"/></linearGradient></defs>
+      ${grid}
+      <path d="${area}" fill="url(#ga)"/>
+      <path d="${d}" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+      ${monthly.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#fff" stroke="#ef4444" stroke-width="1.6"><title>${monthLbl[i]}: ${gbp(v)}</title></circle>`).join("")}
+      ${labels}
+    </svg>`;
+}
+
+/* ---------- Schedule calendar ---------- */
+const cal = { year: today.getFullYear(), month: today.getMonth(), selected: new Date(today), mode: "month" };
+const evOn = d => events.filter(e => sameDay(e.date, d));
+const chipFor = e => `<span class="chip ${e.type}" title="${e.t} · ${e.g}">${e.type === "leave" ? "Leave" : e.type === "night" ? "Night" : "Day"}: ${e.g.split(" ")[0]}</span>`;
+
+function renderCalendar() {
+  const body = $("#calBody");
+  if (cal.mode === "month") {
+    $("#calTitle").textContent = new Date(cal.year, cal.month, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    const first = new Date(cal.year, cal.month, 1);
+    const offset = (first.getDay() + 6) % 7;
+    const start = addDays(first, -offset);
+    let html = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<div class="dh">${d}</div>`).join("");
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(start, i);
+      const out = d.getMonth() !== cal.month;
+      const evs = evOn(d);
+      const cls = ["cell", out ? "out" : "", sameDay(d, today) ? "today" : "", sameDay(d, cal.selected) ? "sel" : ""].join(" ");
+      html += `<div class="${cls}" data-d="${d.getTime()}"><span class="num">${d.getDate()}</span>
+        ${evs.slice(0, 2).map(chipFor).join("")}${evs.length > 2 ? `<div class="more">+${evs.length - 2} more</div>` : ""}</div>`;
+    }
+    body.innerHTML = `<div class="cal-grid">${html}</div>`;
+  }
+  if (cal.mode === "week") {
+    const sun = addDays(cal.selected, -((cal.selected.getDay() + 6) % 7));
+    $("#calTitle").textContent = `${fmtDate(sun)} – ${fmtDate(addDays(sun, 6))}`;
+    body.innerHTML = `<div class="agenda">${[...Array(7)].map((_, i) => {
+      const d = addDays(sun, i), evs = evOn(d);
+      return `<div class="ev" style="align-items:flex-start;flex-direction:column"><b>${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</b>
+        ${evs.length ? evs.map(e => `<div style="font-size:.85rem">${chipFor(e)} <span style="color:var(--muted)">${e.tm} · ${e.t}</span></div>`).join("") : `<span style="color:var(--muted);font-size:.85rem">No shifts</span>`}</div>`;
+    }).join("")}</div>`;
+  }
+  if (cal.mode === "day") {
+    $("#calTitle").textContent = cal.selected.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const evs = evOn(cal.selected);
+    body.innerHTML = `<div class="agenda">${evs.length ? evs.map(e => `<div class="ev"><div class="time">${e.tm}</div><div><b>${e.g}</b><div style="color:var(--muted);font-size:.82rem">${e.t}</div></div>${pill(e.type === "leave" ? "Leave" : e.type === "night" ? "Night" : "Day", e.type === "leave" ? "bad" : e.type === "night" ? "solid-info" : "info")}</div>`).join("") : `<div class="empty">No shifts scheduled for this day.</div>`}</div>`;
+  }
+  if (cal.mode === "list") {
+    $("#calTitle").textContent = new Date(cal.year, cal.month, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    const monthEvs = events.filter(e => e.date.getMonth() === cal.month && e.date.getFullYear() === cal.year).sort((a, b) => a.date - b.date);
+    body.innerHTML = `<div class="agenda">${monthEvs.length ? monthEvs.map(e => `<div class="ev"><div class="time">${fmtDate(e.date)}</div><div><b>${e.g}</b><div style="color:var(--muted);font-size:.82rem">${e.t} · ${e.tm}</div></div></div>`).join("") : `<div class="empty">No events this month.</div>`}</div>`;
+  }
+}
+$("#calBody").addEventListener("click", e => {
+  const c = e.target.closest(".cell"); if (!c) return;
+  cal.selected = new Date(+c.dataset.d);
+  cal.year = cal.selected.getFullYear(); cal.month = cal.selected.getMonth();
+  renderCalendar();
+});
+function stepCal(dir) {
+  if (cal.mode === "month" || cal.mode === "list") { const d = new Date(cal.year, cal.month + dir, 1); cal.year = d.getFullYear(); cal.month = d.getMonth(); cal.selected = new Date(cal.year, cal.month, 1); }
+  else if (cal.mode === "week") cal.selected = addDays(cal.selected, dir * 7);
+  else cal.selected = addDays(cal.selected, dir);
+  cal.year = cal.selected.getFullYear(); cal.month = cal.selected.getMonth();
+  renderCalendar();
+}
+$("#calPrev").onclick = () => stepCal(-1);
+$("#calNext").onclick = () => stepCal(1);
+$("#calToday").onclick = () => { cal.selected = new Date(today); cal.year = today.getFullYear(); cal.month = today.getMonth(); renderCalendar(); };
+$("#calMode").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  cal.mode = b.dataset.m;
+  $$("#calMode button").forEach(x => x.classList.toggle("on", x === b));
+  renderCalendar();
+});
+
+/* ---------- Module views (sidebar pages) ---------- */
+const modules = {
+  staff: { title: "Staff Management", sub: "Guards, contracts and compliance", cols: ["Name", "Role", "Site", "SIA", "Status"],
+    rows: guards.map(g => [g.name, "Security Officer", "Canary Wharf Tower", g.status === "active" ? pill("Valid", "ok") : pill("Expired", "bad"), g.status === "active" ? pill("Active", "ok") : pill("Inactive", "mute")]) },
+  attendance: { title: "Attendance", sub: "Check-in and check-out records", cols: ["Guard", "Site", "Check-in", "Check-out", "Status"],
+    rows: [["James Okafor", "Canary Wharf Tower", "05:58", "—", pill("On site", "ok")], ["Priya Sharma", "Birmingham Hospital", "17:55", "—", pill("Scheduled", "info")], ["Daniel Reid", "Manchester Retail Park", "—", "—", pill("Missed", "bad")]] },
+  extra: { title: "Extra Cover", sub: "Requests for additional guards", cols: ["Site", "Date", "Hours", "Requested by", "Status"],
+    rows: [["Manchester Retail Park", "Today", "18:00–06:00", "Oakline Retail", pill("Open", "bad")], ["London Estate", "Tomorrow", "06:00–18:00", "Northbridge Estates", pill("Filled", "ok")]] },
+  leave: { title: "Leave", sub: "Holiday and absence requests", cols: ["Guard", "Start", "End", "Type", "Status"],
+    rows: leaves.map(l => [l.guard, fmtDate(l.start), fmtDate(l.end), "Holiday", pill("Approved", "ok")]) },
+  incident: { title: "Incident", sub: "Log and resolve incidents", cols: ["Ref", "Date", "Site", "Type", "Severity", "Status"],
+    rows: incidents.map(i => [i.ref, fmtDate(addDays(today, i.offset)), i.site, i.type, pill(i.sev, i.sev === "High" ? "bad" : i.sev === "Medium" ? "info" : "ok"), pill(i.sev === "Low" ? "Closed" : "Open", i.sev === "Low" ? "ok" : "bad")]) },
+  complainant: { title: "Complainant", sub: "Complaints from clients and the public", cols: ["Title", "Reported by", "Against", "Priority", "Status"],
+    rows: complaints.map(c => [c.title, c.by, c.against, pill(c.pri, c.pri === "High" ? "solid-bad" : "info"), pill(c.status, c.status === "Closed" ? "ok" : "info")]) },
+  duty: { title: "Duty Times", sub: "Standard shift patterns and rates", cols: ["Duty", "Hours", "Rate", "Guards per post"],
+    rows: [["Static guarding", "12 h", "£18.50/hr", 1], ["Mobile patrol", "8 h", "£19.00/hr", 1], ["Door supervision", "10 h", "£21.00/hr", 2], ["CCTV monitoring", "12 h", "£17.50/hr", 1]] }
+};
+function showModule(key) {
+  const m = modules[key];
+  $$(".view").forEach(v => v.classList.remove("active"));
+  $("#view-module").classList.add("active");
+  $("#modTitle").textContent = m.title;
+  $("#modHeading").textContent = m.title;
+  $("#modSub").textContent = m.sub;
+  $("#modHead").innerHTML = `<tr>${m.cols.map(c => `<th>${c}</th>`).join("")}</tr>`;
+  $("#modBody").innerHTML = m.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+  $("#modAdd").onclick = () => toast(`New ${m.title.toLowerCase()} record (demo)`);
+}
+
+/* ---------- Navigation ---------- */
+function setActiveNav(el) { $$(".nav-item").forEach(b => b.classList.toggle("active", b === el)); }
+$$(".nav-item").forEach(btn => btn.addEventListener("click", () => {
+  setActiveNav(btn);
+  if (btn.dataset.view === "dashboard") { $$(".view").forEach(v => v.classList.remove("active")); $("#view-dashboard").classList.add("active"); }
+  if (btn.dataset.view === "calendar") { $$(".view").forEach(v => v.classList.remove("active")); $("#view-dashboard").classList.add("active"); document.querySelector("#view-dashboard .card:has(#calBody)")?.scrollIntoView({ behavior: "smooth" }); }
+  if (btn.dataset.module) showModule(btn.dataset.module);
+}));
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go) { document.querySelector(`.nav-item[data-view="${go.dataset.go}"]`)?.click(); }
+  const mod = e.target.closest("button[data-module]:not(.nav-item)"); if (mod) showModule(mod.dataset.module);
+  const t = e.target.closest("[data-toast]"); if (t) toast(t.dataset.toast);
+});
+$("#toggleSide").onclick = () => $("#app").classList.toggle("collapsed");
+$("#search").addEventListener("keydown", e => { if (e.key === "Enter") toast(`Searching for "${e.target.value}" (demo)`); });
+
+/* ---------- Init ---------- */
+renderAttention(); renderPerf(); renderRoster(); renderEnding(); renderBusiest(); renderRecentInc();
+renderOverview(); renderTables(); renderChart(); renderCalendar();
+</script>
+</body>
+</html>
