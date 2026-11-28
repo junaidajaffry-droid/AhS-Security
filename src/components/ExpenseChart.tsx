@@ -43,8 +43,8 @@ export function ExpenseChart() {
       >
         <defs>
           <linearGradient id="expenseFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#0284c7" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#0284c7" stopOpacity="0" />
+            <stop offset="0%" stopColor="#F97316" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#F97316" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -55,14 +55,14 @@ export function ExpenseChart() {
               x2={W - padR}
               y1={getY(val)}
               y2={getY(val)}
-              stroke="#e2e8f0"
+              stroke="#E2E8F0"
               strokeDasharray="3 3"
             />
             <text
               x={padL - 8}
               y={getY(val) + 4}
               textAnchor="end"
-              className="fill-slate-400 text-[11px] font-mono tabular-nums"
+              className="fill-slate-500 text-[11px] font-mono tabular-nums"
             >
               £{(val / 1000).toFixed(0)}k
             </text>
@@ -70,7 +70,7 @@ export function ExpenseChart() {
         ))}
 
         <path d={areaD} fill="url(#expenseFill)" />
-        <path d={pathD} fill="none" stroke="#0284c7" strokeWidth="2.4" />
+        <path d={pathD} fill="none" stroke="#F97316" strokeWidth="2.8" />
 
         {MONTHLY_EXPENSES.map((item, i) => {
           const cx = getX(i);
@@ -87,10 +87,10 @@ export function ExpenseChart() {
               <circle
                 cx={cx}
                 cy={cy}
-                r={isHovered ? 5 : 3.2}
-                fill="#ffffff"
-                stroke="#0284c7"
-                strokeWidth={isHovered ? 2.4 : 1.8}
+                r={isHovered ? 5.5 : 3.5}
+                fill="#FFFFFF"
+                stroke="#EA580C"
+                strokeWidth={isHovered ? 2.8 : 2.2}
               />
               <text
                 transform={`translate(${cx}, ${H - padB + 16}) rotate(-35)`}
@@ -106,13 +106,13 @@ export function ExpenseChart() {
 
       {hoveredIdx !== null && (
         <div
-          className="pointer-events-none absolute top-2 right-2 rounded-lg border border-slate-200 bg-slate-900 px-3 py-1.5 text-xs text-white shadow-sm tabular-nums"
+          className="tactile-panel pointer-events-none absolute top-2 right-2 rounded-xl px-3 py-1.5 text-xs text-[#111827] tabular-nums"
           aria-live="polite"
         >
-          <span className="text-slate-300 mr-2">
+          <span className="text-slate-600 mr-2">
             {MONTHLY_EXPENSES[hoveredIdx].month}
           </span>
-          <span className="font-mono font-semibold">
+          <span className="font-mono font-bold text-orange-700">
             {formatGBP(MONTHLY_EXPENSES[hoveredIdx].amount)}
           </span>
         </div>

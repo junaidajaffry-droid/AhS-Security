@@ -4,6 +4,7 @@ import { TODAY_ISO } from '../data/seedData';
 import type { Officer } from '../types/security';
 import { formatDateGB, formatGBPExact, getInitials, getSiaStatus } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
+import { TactileToggle } from './TactileToggle';
 
 interface StaffDirectoryViewProps {
   officers: Officer[];
@@ -49,58 +50,58 @@ export function StaffDirectoryView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="tactile-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
         <div>
-          <h1 className="font-display text-base font-bold text-slate-900">
+          <h1 className="font-display text-lg font-bold text-[#111827]">
             Staff Management &amp; Officer Directory
           </h1>
-          <p className="text-xs text-slate-500">
-            Select any officer to view their SIA compliance, roster schedule, and full profile
+          <p className="text-xs text-slate-600">
+            Select any officer to inspect SIA compliance, BS7858 vetting, roster schedule, and communications
           </p>
         </div>
         <button
           type="button"
           onClick={onAddOfficer}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+          className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Add Officer</span>
         </button>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-700">
+        <div className="tactile-panel tactile-card-3d flex items-center gap-3 rounded-2xl px-4 py-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600">
             <Users className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <div className="text-xs text-slate-500">Total Officers</div>
-            <div className="font-display text-xl font-extrabold text-slate-900 tabular-nums">
+            <div className="font-display text-xl font-extrabold text-[#111827] tabular-nums">
               {officers.length}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+        <div className="tactile-panel tactile-card-3d flex items-center gap-3 rounded-2xl px-4 py-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
             <UserCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <div className="text-xs text-slate-500">Active &amp; Rosterable</div>
-            <div className="font-display text-xl font-extrabold text-slate-900 tabular-nums">
+            <div className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
               {activeCount}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700">
+        <div className="tactile-panel tactile-card-3d flex items-center gap-3 rounded-2xl px-4 py-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <div className="text-xs text-slate-500">SIA Expiring / Expired</div>
             <div
               className={`font-display text-xl font-extrabold tabular-nums ${
-                siaAlertCount > 0 ? 'text-red-600' : 'text-emerald-700'
+                siaAlertCount > 0 ? 'text-rose-700' : 'text-emerald-700'
               }`}
             >
               {siaAlertCount}
@@ -110,8 +111,8 @@ export function StaffDirectoryView({
       </div>
 
       {/* Filter & Directory Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div className="tactile-panel rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -123,21 +124,21 @@ export function StaffDirectoryView({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, ID, site, or SIA number..."
               aria-label="Search officers"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-sky-400 focus:bg-white focus:outline-none"
+              className="tactile-well w-full min-h-[44px] rounded-xl py-2 pl-9 pr-3 text-xs text-[#111827] placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <div className="tactile-well inline-flex rounded-xl p-1">
               {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                     statusFilter === st
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white border border-orange-200 text-orange-800 shadow-xs'
+                      : 'text-slate-600 hover:text-[#111827]'
                   }`}
                 >
                   {st === 'ALL' ? 'All Status' : st}
@@ -151,12 +152,20 @@ export function StaffDirectoryView({
                 setSiaFilter(e.target.value as 'ALL' | 'Valid' | 'Expiring' | 'Expired')
               }
               aria-label="Filter by SIA compliance"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-sky-400 focus:outline-none"
+              className="tactile-well min-h-[44px] rounded-xl px-3 py-2 text-xs font-medium text-[#111827] focus:border-orange-400 focus:bg-white focus:outline-none"
             >
-              <option value="ALL">All SIA Compliance</option>
-              <option value="Valid">SIA Valid</option>
-              <option value="Expiring">SIA Expiring (&le;30d)</option>
-              <option value="Expired">SIA Expired</option>
+              <option value="ALL" className="bg-white text-[#111827]">
+                All SIA Compliance
+              </option>
+              <option value="Valid" className="bg-white text-[#111827]">
+                SIA Valid
+              </option>
+              <option value="Expiring" className="bg-white text-[#111827]">
+                SIA Expiring (&le;30d)
+              </option>
+              <option value="Expired" className="bg-white text-[#111827]">
+                SIA Expired
+              </option>
             </select>
           </div>
         </div>
@@ -171,10 +180,10 @@ export function StaffDirectoryView({
                 <th className="py-3 pr-3">SIA Expiry</th>
                 <th className="py-3 pr-3 text-right">Rate</th>
                 <th className="py-3 pr-3">Status</th>
-                <th className="py-3 text-right">Profile</th>
+                <th className="py-3 text-right">Actions &amp; Comms</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200/80">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-500">
@@ -185,18 +194,22 @@ export function StaffDirectoryView({
                 filtered.map((officer) => {
                   const sia = getSiaStatus(officer.sia.expiryDate, TODAY_ISO);
                   return (
-                    <tr key={officer.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={officer.id} className="hover:bg-slate-50 transition-colors">
                       <td className="py-3 pr-3">
                         <button
                           type="button"
                           onClick={() => onSelectOfficer(officer.id)}
-                          className="flex items-center gap-2.5 text-left group"
+                          className="flex min-h-[44px] items-center gap-2.5 text-left group"
                         >
-                          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-100 text-xs font-bold text-sky-800">
+                          <div
+                            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange-50 border border-orange-200 text-xs font-extrabold text-[#111827] ${
+                              officer.status === 'Active' ? 'guard-ring-active' : 'guard-ring-idle'
+                            }`}
+                          >
                             {getInitials(officer.name)}
                           </div>
                           <div>
-                            <div className="text-sm font-semibold text-slate-900 group-hover:text-sky-700 group-hover:underline">
+                            <div className="text-sm font-semibold text-[#111827] group-hover:text-orange-700 group-hover:underline">
                               {officer.name}
                             </div>
                             <div className="font-mono text-[11px] text-slate-500">
@@ -206,11 +219,11 @@ export function StaffDirectoryView({
                         </button>
                       </td>
                       <td className="py-3 pr-3">
-                        <div className="font-medium text-slate-800">{officer.role}</div>
+                        <div className="font-medium text-[#111827]">{officer.role}</div>
                         <div className="text-slate-500">{officer.primarySite}</div>
                       </td>
                       <td className="py-3 pr-3">
-                        <div className="font-mono text-slate-800">{officer.sia.licenceNumber}</div>
+                        <div className="font-mono text-[#111827]">{officer.sia.licenceNumber}</div>
                         <div className="text-slate-500">{officer.sia.sector}</div>
                       </td>
                       <td className="py-3 pr-3">
@@ -236,7 +249,7 @@ export function StaffDirectoryView({
                           />
                         </div>
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono font-semibold text-slate-800 tabular-nums">
+                      <td className="py-3 pr-3 text-right font-mono font-semibold text-[#111827] tabular-nums">
                         {formatGBPExact(officer.payRate)}/hr
                       </td>
                       <td className="py-3 pr-3">
@@ -248,27 +261,20 @@ export function StaffDirectoryView({
                       <td className="py-3 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {onToggleCanCommunicate && (
-                            <label
-                              title="Allow Communication (Chat, Voice & Call)"
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={officer.canCommunicate}
-                                onChange={(e) =>
-                                  onToggleCanCommunicate(officer.id, e.target.checked)
-                                }
-                                className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600"
-                              />
-                              <span>Comms</span>
-                            </label>
+                            <TactileToggle
+                              checked={officer.canCommunicate}
+                              onChange={(next) => onToggleCanCommunicate(officer.id, next)}
+                              label="Comms"
+                              compact
+                              ariaLabel={`Allow Communication for ${officer.name}`}
+                            />
                           )}
                           {onStartVideoCall && (
                             <button
                               type="button"
                               onClick={() => onStartVideoCall(officer)}
                               aria-label={`Video Call ${officer.name}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-semibold text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap"
+                              className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-semibold whitespace-nowrap"
                             >
                               <Video className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Call</span>
@@ -277,7 +283,7 @@ export function StaffDirectoryView({
                           <button
                             type="button"
                             onClick={() => onSelectOfficer(officer.id)}
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 transition-colors whitespace-nowrap"
+                            className="btn-tactile rounded-xl px-3.5 py-2 font-semibold whitespace-nowrap"
                           >
                             View Profile
                           </button>

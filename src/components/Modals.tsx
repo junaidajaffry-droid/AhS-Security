@@ -19,6 +19,11 @@ import {
 } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
 
+const INPUT_CLASS =
+  'tactile-well w-full min-h-[44px] rounded-xl px-3 py-2 text-sm text-[#111827] placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:outline-none disabled:opacity-60';
+const OPTION_CLASS = 'bg-white text-[#111827]';
+const LABEL_CLASS = 'block text-xs font-semibold text-slate-700 mb-1';
+
 interface ModalFrameProps {
   title: string;
   subtitle?: string;
@@ -29,7 +34,7 @@ interface ModalFrameProps {
 function ModalFrame({ title, subtitle, onClose, children }: ModalFrameProps) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-4 backdrop-blur-sm overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -38,11 +43,11 @@ function ModalFrame({ title, subtitle, onClose, children }: ModalFrameProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        className="tactile-panel w-full max-w-lg rounded-2xl p-5"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-3.5">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3.5">
           <div>
-            <h2 id="modal-heading" className="font-display text-base font-bold text-slate-900">
+            <h2 id="modal-heading" className="font-display text-base font-bold text-[#111827]">
               {title}
             </h2>
             {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
@@ -51,7 +56,7 @@ function ModalFrame({ title, subtitle, onClose, children }: ModalFrameProps) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="btn-tactile grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-600 hover:text-[#111827]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -169,17 +174,17 @@ export function AssignShiftModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="shift-site" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="shift-site" className={LABEL_CLASS}>
               Site
             </label>
             <select
               id="shift-site"
               value={site}
               onChange={(e) => setSite(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             >
               {ALL_SITES.map((s) => (
-                <option key={s} value={s}>
+                <option key={s} value={s} className={OPTION_CLASS}>
                   {s}
                 </option>
               ))}
@@ -187,7 +192,7 @@ export function AssignShiftModal({
           </div>
 
           <div>
-            <label htmlFor="shift-date" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="shift-date" className={LABEL_CLASS}>
               Shift Date
             </label>
             <input
@@ -198,13 +203,13 @@ export function AssignShiftModal({
                 setDate(e.target.value);
                 setPendingOverride(false);
               }}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="shift-officer" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="shift-officer" className={LABEL_CLASS}>
             Assigned Officer
           </label>
           <select
@@ -220,13 +225,15 @@ export function AssignShiftModal({
                 setStatus('Scheduled');
               }
             }}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           >
-            <option value="">Unassigned (Open shift needing cover)</option>
+            <option value="" className={OPTION_CLASS}>
+              Unassigned (Open shift needing cover)
+            </option>
             {officers
               .filter((o) => o.status === 'Active')
               .map((o) => (
-                <option key={o.id} value={o.id}>
+                <option key={o.id} value={o.id} className={OPTION_CLASS}>
                   {o.name} ({o.employeeCode} · {o.primarySite})
                 </option>
               ))}
@@ -236,21 +243,21 @@ export function AssignShiftModal({
         {hasConflicts && (
           <div
             role="alert"
-            className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+            className={`rounded-xl border px-3.5 py-2.5 text-xs ${
               pendingOverride
-                ? 'border-red-300 bg-red-50 text-red-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900'
+                ? 'border-rose-200 bg-rose-50 text-rose-950'
+                : 'border-amber-200 bg-amber-50 text-amber-950'
             }`}
           >
             <div className="flex items-start gap-2.5">
               <AlertTriangle
                 className={`h-4 w-4 shrink-0 mt-0.5 ${
-                  pendingOverride ? 'text-red-600' : 'text-amber-600'
+                  pendingOverride ? 'text-rose-600' : 'text-amber-600'
                 }`}
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <div className="font-semibold">
+                <div className="font-bold">
                   {pendingOverride
                     ? 'Confirm before saving: officer has a scheduling conflict'
                     : 'Scheduling conflict detected'}
@@ -261,7 +268,7 @@ export function AssignShiftModal({
                   ))}
                 </ul>
                 {pendingOverride && (
-                  <p className="pt-0.5 font-medium">
+                  <p className="pt-0.5 font-semibold">
                     Choose another officer or date, or click &ldquo;Confirm &amp; Save Anyway&rdquo; to override.
                   </p>
                 )}
@@ -270,29 +277,34 @@ export function AssignShiftModal({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1">Pattern</span>
-            <div className="grid grid-cols-2 rounded-lg border border-slate-200 p-0.5 bg-slate-50">
-              {(['Day', 'Night'] as ShiftType[]).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => handleTypeChange(type)}
-                  className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
-                    shiftType === type
-                      ? 'bg-[#0a1628] text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
+            <span className={LABEL_CLASS}>Pattern</span>
+            <div className="tactile-well grid grid-cols-2 gap-1 rounded-xl p-1 min-h-[44px]">
+              {(['Day', 'Night'] as ShiftType[]).map((type) => {
+                const isActive = shiftType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => handleTypeChange(type)}
+                    className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? type === 'Day'
+                          ? 'bg-orange-500 text-white shadow-sm'
+                          : 'bg-slate-800 text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-white hover:text-[#111827]'
+                    }`}
+                  >
+                    {type}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
-            <label htmlFor="shift-start" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="shift-start" className={LABEL_CLASS}>
               Start
             </label>
             <input
@@ -300,12 +312,12 @@ export function AssignShiftModal({
               type="time"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-mono tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
           </div>
 
           <div>
-            <label htmlFor="shift-end" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="shift-end" className={LABEL_CLASS}>
               End
             </label>
             <input
@@ -313,14 +325,14 @@ export function AssignShiftModal({
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-mono tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="shift-status" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="shift-status" className={LABEL_CLASS}>
               Shift Status
             </label>
             <select
@@ -328,25 +340,35 @@ export function AssignShiftModal({
               value={!officerId ? 'Open' : status}
               disabled={!officerId}
               onChange={(e) => setStatus(e.target.value as ShiftStatus)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             >
-              <option value="Scheduled">Scheduled</option>
-              <option value="On duty">On duty</option>
-              <option value="Completed">Completed</option>
-              {!officerId && <option value="Open">Open</option>}
+              <option value="Scheduled" className={OPTION_CLASS}>
+                Scheduled
+              </option>
+              <option value="On duty" className={OPTION_CLASS}>
+                On duty
+              </option>
+              <option value="Completed" className={OPTION_CLASS}>
+                Completed
+              </option>
+              {!officerId && (
+                <option value="Open" className={OPTION_CLASS}>
+                  Open
+                </option>
+              )}
             </select>
           </div>
 
           <div className="flex flex-col justify-end">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 flex items-center justify-between">
+            <div className="tactile-well min-h-[44px] rounded-xl px-3 py-2 text-xs text-slate-600 flex items-center justify-between">
               <span>Shift duration</span>
-              <span className="font-mono font-bold text-slate-900 tabular-nums">{hours} h</span>
+              <span className="font-mono font-bold text-orange-700 tabular-nums">{hours} h</span>
             </div>
           </div>
         </div>
 
         <div>
-          <label htmlFor="shift-notes" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="shift-notes" className={LABEL_CLASS}>
             Post Instructions (optional)
           </label>
           <input
@@ -355,26 +377,24 @@ export function AssignShiftModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g., Gatehouse keys handover at 17:45"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
 
-        {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className={`rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors ${
-              pendingOverride
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-sky-600 hover:bg-sky-700'
+            className={`rounded-xl px-4 py-2 text-xs font-semibold ${
+              pendingOverride ? 'btn-tactile-rose' : 'btn-tactile-primary'
             }`}
           >
             {pendingOverride
@@ -416,7 +436,7 @@ export function ShiftDetailModal({
       onClose={onClose}
     >
       <div className="space-y-3 text-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Status</span>
           <StatusBadge
             label={shift.status}
@@ -431,7 +451,7 @@ export function ShiftDetailModal({
             }
           />
         </div>
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Assigned Officer</span>
           {officer ? (
             <button
@@ -440,36 +460,36 @@ export function ShiftDetailModal({
                 onClose();
                 onOpenOfficerProfile(officer.id);
               }}
-              className="font-semibold text-sky-700 hover:underline"
+              className="font-semibold text-orange-700 hover:underline"
             >
               {officer.name} ({officer.employeeCode})
             </button>
           ) : (
-            <span className="font-semibold text-red-600">Unassigned · Cover Needed</span>
+            <span className="font-semibold text-rose-700">Unassigned · Cover Needed</span>
           )}
         </div>
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Client</span>
-          <span className="font-medium text-slate-900">{shift.client}</span>
+          <span className="font-medium text-[#111827]">{shift.client}</span>
         </div>
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Shift Time</span>
-          <span className="font-mono font-medium text-slate-900 tabular-nums">
+          <span className="font-mono font-medium text-slate-800 tabular-nums">
             {shift.startTime}–{shift.endTime} ({hours} h · {shift.shiftType})
           </span>
         </div>
         {shift.notes && (
-          <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700">
+          <div className="tactile-well rounded-xl px-3 py-2.5 text-xs text-slate-700">
             {shift.notes}
           </div>
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5">
         <button
           type="button"
           onClick={() => onDelete(shift.id)}
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+          className="btn-tactile-rose rounded-xl px-3.5 py-2 text-xs font-semibold"
         >
           Remove Shift
         </button>
@@ -482,7 +502,7 @@ export function ShiftDetailModal({
                 onClose();
                 onOpenOfficerProfile(officer.id);
               }}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="btn-tactile rounded-xl px-3.5 py-2 text-xs font-semibold text-[#111827]"
             >
               Officer Profile
             </button>
@@ -490,7 +510,7 @@ export function ShiftDetailModal({
           <button
             type="button"
             onClick={() => onEdit(shift)}
-            className="rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
           >
             {officer ? 'Edit / Reassign' : 'Assign Officer'}
           </button>
@@ -544,7 +564,7 @@ export function RenewSiaModal({ officer, onClose, onSave }: RenewSiaModalProps) 
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="sia-num" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="sia-num" className={LABEL_CLASS}>
             16-Digit SIA Licence Number
           </label>
           <input
@@ -552,30 +572,38 @@ export function RenewSiaModal({ officer, onClose, onSave }: RenewSiaModalProps) 
             type="text"
             value={licenceNumber}
             onChange={(e) => setLicenceNumber(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-sky-500 focus:outline-none"
+            className={`${INPUT_CLASS} font-mono`}
           />
         </div>
 
         <div>
-          <label htmlFor="sia-sector" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="sia-sector" className={LABEL_CLASS}>
             Licence Sector
           </label>
           <select
             id="sia-sector"
             value={sector}
             onChange={(e) => setSector(e.target.value as SiaSector)}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           >
-            <option value="Door Supervision">Door Supervision</option>
-            <option value="Security Guarding">Security Guarding</option>
-            <option value="CCTV (PSS)">CCTV (PSS)</option>
-            <option value="Close Protection">Close Protection</option>
+            <option value="Door Supervision" className={OPTION_CLASS}>
+              Door Supervision
+            </option>
+            <option value="Security Guarding" className={OPTION_CLASS}>
+              Security Guarding
+            </option>
+            <option value="CCTV (PSS)" className={OPTION_CLASS}>
+              CCTV (PSS)
+            </option>
+            <option value="Close Protection" className={OPTION_CLASS}>
+              Close Protection
+            </option>
           </select>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="sia-issue" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="sia-issue" className={LABEL_CLASS}>
               Issue Date
             </label>
             <input
@@ -583,11 +611,11 @@ export function RenewSiaModal({ officer, onClose, onSave }: RenewSiaModalProps) 
               type="date"
               value={issueDate}
               onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label htmlFor="sia-expiry" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="sia-expiry" className={LABEL_CLASS}>
               Expiry Date
             </label>
             <input
@@ -595,34 +623,34 @@ export function RenewSiaModal({ officer, onClose, onSave }: RenewSiaModalProps) 
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <label className="flex min-h-[44px] items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
           <input
             type="checkbox"
             checked={activate}
             onChange={(e) => setActivate(e.target.checked)}
-            className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+            className="h-4 w-4 rounded border-slate-300 bg-white text-orange-600 focus:ring-orange-500 accent-orange-600"
           />
           <span>Ensure officer status is set to Active for rostering</span>
         </label>
 
-        {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
 
-        <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-3">
+        <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
           >
             Save Licence
           </button>
@@ -701,7 +729,7 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="off-name" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-name" className={LABEL_CLASS}>
               Full Name
             </label>
             <input
@@ -710,11 +738,11 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Marcus Bennett"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label htmlFor="off-role" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-role" className={LABEL_CLASS}>
               Role
             </label>
             <input
@@ -722,31 +750,31 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               type="text"
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="off-site" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-site" className={LABEL_CLASS}>
               Primary Site
             </label>
             <select
               id="off-site"
               value={primarySite}
               onChange={(e) => setPrimarySite(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             >
               {ALL_SITES.map((s) => (
-                <option key={s} value={s}>
+                <option key={s} value={s} className={OPTION_CLASS}>
                   {s}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="off-rate" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-rate" className={LABEL_CLASS}>
               Hourly Rate (£)
             </label>
             <input
@@ -755,14 +783,14 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               step="0.25"
               value={payRate}
               onChange={(e) => setPayRate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="off-phone" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-phone" className={LABEL_CLASS}>
               Mobile Phone
             </label>
             <input
@@ -771,11 +799,11 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="07700 900000"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label htmlFor="off-email" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-email" className={LABEL_CLASS}>
               Email
             </label>
             <input
@@ -783,15 +811,15 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="officer@ahssecurity.co.uk"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+              placeholder="officer@ahsgroup.co.uk"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="off-sia" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-sia" className={LABEL_CLASS}>
               SIA Number
             </label>
             <input
@@ -800,27 +828,35 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               value={siaNumber}
               onChange={(e) => setSiaNumber(e.target.value)}
               placeholder="1042 0000 0000 0000"
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-mono text-xs focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} font-mono text-xs`}
             />
           </div>
           <div>
-            <label htmlFor="off-sector" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-sector" className={LABEL_CLASS}>
               SIA Sector
             </label>
             <select
               id="off-sector"
               value={siaSector}
               onChange={(e) => setSiaSector(e.target.value as SiaSector)}
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} text-xs`}
             >
-              <option value="Security Guarding">Security Guarding</option>
-              <option value="Door Supervision">Door Supervision</option>
-              <option value="CCTV (PSS)">CCTV (PSS)</option>
-              <option value="Close Protection">Close Protection</option>
+              <option value="Security Guarding" className={OPTION_CLASS}>
+                Security Guarding
+              </option>
+              <option value="Door Supervision" className={OPTION_CLASS}>
+                Door Supervision
+              </option>
+              <option value="CCTV (PSS)" className={OPTION_CLASS}>
+                CCTV (PSS)
+              </option>
+              <option value="Close Protection" className={OPTION_CLASS}>
+                Close Protection
+              </option>
             </select>
           </div>
           <div>
-            <label htmlFor="off-exp" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="off-exp" className={LABEL_CLASS}>
               SIA Expiry
             </label>
             <input
@@ -828,39 +864,43 @@ export function OfficerFormModal({ editingOfficer, onClose, onSave }: OfficerFor
               type="date"
               value={siaExpiry}
               onChange={(e) => setSiaExpiry(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} text-xs tabular-nums`}
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="off-status" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="off-status" className={LABEL_CLASS}>
             Employment Status
           </label>
           <select
             id="off-status"
             value={status}
             onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           >
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+            <option value="Active" className={OPTION_CLASS}>
+              Active
+            </option>
+            <option value="Inactive" className={OPTION_CLASS}>
+              Inactive
+            </option>
           </select>
         </div>
 
-        {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
 
-        <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-3">
+        <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
           >
             {editingOfficer ? 'Save Profile' : 'Add Officer'}
           </button>
@@ -905,7 +945,7 @@ export function AddCertificationModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="cert-name" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="cert-name" className={LABEL_CLASS}>
             Qualification / Course Name
           </label>
           <input
@@ -914,11 +954,11 @@ export function AddCertificationModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., First Aid at Work (Level 3)"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
-          <label htmlFor="cert-issuer" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="cert-issuer" className={LABEL_CLASS}>
             Awarding Body / Issuer
           </label>
           <input
@@ -927,12 +967,12 @@ export function AddCertificationModal({
             value={issuer}
             onChange={(e) => setIssuer(e.target.value)}
             placeholder="e.g., St John Ambulance"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="cert-issue" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="cert-issue" className={LABEL_CLASS}>
               Issue Date
             </label>
             <input
@@ -940,11 +980,11 @@ export function AddCertificationModal({
               type="date"
               value={issueDate}
               onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label htmlFor="cert-exp" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="cert-exp" className={LABEL_CLASS}>
               Expiry Date
             </label>
             <input
@@ -952,22 +992,22 @@ export function AddCertificationModal({
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
         </div>
-        {error && <p className="text-xs font-medium text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-3">
+        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
+        <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
           >
             Add Certification
           </button>
@@ -1018,17 +1058,17 @@ export function LogLeaveModal({
     <ModalFrame title="Log Officer Leave" subtitle="Approved leave blocks double-rostering" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="lv-officer" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="lv-officer" className={LABEL_CLASS}>
             Officer
           </label>
           <select
             id="lv-officer"
             value={officerId}
             onChange={(e) => setOfficerId(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           >
             {officers.map((o) => (
-              <option key={o.id} value={o.id}>
+              <option key={o.id} value={o.id} className={OPTION_CLASS}>
                 {o.name} ({o.employeeCode})
               </option>
             ))}
@@ -1036,7 +1076,7 @@ export function LogLeaveModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="lv-start" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="lv-start" className={LABEL_CLASS}>
               Start Date
             </label>
             <input
@@ -1044,11 +1084,11 @@ export function LogLeaveModal({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
           <div>
-            <label htmlFor="lv-end" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="lv-end" className={LABEL_CLASS}>
               End Date
             </label>
             <input
@@ -1056,28 +1096,36 @@ export function LogLeaveModal({
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm tabular-nums focus:border-sky-500 focus:outline-none"
+              className={`${INPUT_CLASS} tabular-nums`}
             />
           </div>
         </div>
         <div>
-          <label htmlFor="lv-type" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="lv-type" className={LABEL_CLASS}>
             Leave Type
           </label>
           <select
             id="lv-type"
             value={type}
             onChange={(e) => setType(e.target.value as LeaveRecord['type'])}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           >
-            <option value="Holiday">Holiday</option>
-            <option value="Sick">Sick</option>
-            <option value="Emergency">Emergency</option>
-            <option value="Unpaid">Unpaid</option>
+            <option value="Holiday" className={OPTION_CLASS}>
+              Holiday
+            </option>
+            <option value="Sick" className={OPTION_CLASS}>
+              Sick
+            </option>
+            <option value="Emergency" className={OPTION_CLASS}>
+              Emergency
+            </option>
+            <option value="Unpaid" className={OPTION_CLASS}>
+              Unpaid
+            </option>
           </select>
         </div>
         <div>
-          <label htmlFor="lv-reason" className="block text-xs font-semibold text-slate-700 mb-1">
+          <label htmlFor="lv-reason" className={LABEL_CLASS}>
             Note (optional)
           </label>
           <input
@@ -1086,21 +1134,21 @@ export function LogLeaveModal({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g., Annual holiday"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
-        {error && <p className="text-xs font-medium text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-3">
+        {error && <p className="text-xs font-semibold text-rose-700">{error}</p>}
+        <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+            className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
           >
             Save Leave
           </button>
@@ -1125,33 +1173,33 @@ export function InvoiceModal({ invoice, onClose, onMarkPaid }: InvoiceModalProps
       onClose={onClose}
     >
       <div className="space-y-3 text-sm">
-        <div className="flex justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Amount Due</span>
-          <span className="font-mono font-bold text-slate-900 tabular-nums">
+          <span className="font-mono font-bold text-[#111827] tabular-nums">
             {formatGBP(invoice.amount)}
           </span>
         </div>
-        <div className="flex justify-between border-b border-slate-100 pb-2.5">
+        <div className="flex justify-between border-b border-slate-200 pb-2.5">
           <span className="text-slate-500">Overdue By</span>
           <StatusBadge label={`${invoice.daysOverdue} days overdue`} tone="bad" />
         </div>
         <div className="flex justify-between pb-1">
           <span className="text-slate-500">Client Account</span>
-          <span className="font-medium text-slate-900">{invoice.client}</span>
+          <span className="font-medium text-[#111827]">{invoice.client}</span>
         </div>
       </div>
-      <div className="mt-5 flex justify-end gap-2.5 border-t border-slate-100 pt-3">
+      <div className="mt-5 flex justify-end gap-2.5 border-t border-slate-200 pt-3.5">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold text-slate-700"
         >
           Close
         </button>
         <button
           type="button"
           onClick={() => onMarkPaid(invoice.id)}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+          className="btn-tactile-emerald rounded-xl px-4 py-2 text-xs font-bold"
         >
           Mark Payment Received
         </button>

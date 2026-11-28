@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 64" fill="none" role="img" aria-label="AHS Group Security Operations">
+  <defs>
+    <linearGradient id="ahsOrangeGrad" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="50%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="ahsBarGrad" x1="0" y1="0" x2="216" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316" />
+      <stop offset="70%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Geometric Shield / Isometric Chevron Emblem -->
+  <rect x="4" y="6" width="52" height="52" rx="14" fill="url(#ahsOrangeGrad)" />
+  <rect x="5" y="7" width="50" height="50" rx="13" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2" />
+  <path
+    d="M30 14L44 20.5V31.2C44 39.8 38.1 46.8 30 49.5C21.9 46.8 16 39.8 16 31.2V20.5L30 14Z"
+    fill="#111827"
+    fill-opacity="0.18"
+  />
+  <path
+    d="M21.5 41L28.2 21H32L38.7 41H34.4L33 36.4H27.1L25.7 41H21.5ZM28.2 32.8H32L30.1 26.2L28.2 32.8Z"
+    fill="#FFFFFF"
+  />
+  <circle cx="44" cy="18" r="3.2" fill="#FFFFFF" />
+
+  <!-- Bold Charcoal Wordmark + Signature Orange Bar -->
+  <text
+    x="68"
+    y="32"
+    fill="#111827"
+    font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="-0.02em"
+  >
+    AHS <tspan fill="#EA580C">GROUP</tspan>
+  </text>
+  <rect x="68" y="38" width="214" height="3" rx="1.5" fill="url(#ahsBarGrad)" />
+  <text
+    x="68"
+    y="52"
+    fill="#475569"
+    font-family="'DM Sans', system-ui, -apple-system, sans-serif"
+    font-size="9"
+    font-weight="700"
+    letter-spacing="0.08em"
+  >
+    SECURITY • CLEANING • RESOURCING
+  </text>
+</svg>

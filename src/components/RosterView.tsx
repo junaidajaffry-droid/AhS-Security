@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -138,12 +137,12 @@ export function RosterView({
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="tactile-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
         <div>
-          <h1 className="font-display text-base font-bold text-slate-900">
+          <h1 className="font-display text-lg font-bold text-[#111827]">
             Security Roster &amp; Scheduling
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Assign guards to posts, fill open shifts, and inspect officer weekly hours
           </p>
         </div>
@@ -155,62 +154,62 @@ export function RosterView({
               site: siteFilter !== 'ALL' ? siteFilter : undefined,
             })
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+          className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Assign Shift</span>
         </button>
       </div>
 
       {/* Summary KPI Bar */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="tactile-panel tactile-card-3d rounded-2xl px-4 py-3.5">
           <div className="text-xs text-slate-500">Shifts This Week</div>
-          <div className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
+          <div className="mt-1 font-display text-xl font-extrabold text-[#111827] tabular-nums">
             {weekShifts.length}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="tactile-panel tactile-card-3d rounded-2xl px-4 py-3.5">
           <div className="text-xs text-slate-500">Rostered Hours</div>
-          <div className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
+          <div className="mt-1 font-display text-xl font-extrabold text-orange-700 tabular-nums">
             {totalWeekHours} h
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="tactile-panel tactile-card-3d rounded-2xl px-4 py-3.5">
           <div className="text-xs text-slate-500">Open Shifts (Cover Needed)</div>
           <div
             className={`mt-1 font-display text-xl font-extrabold tabular-nums ${
-              openWeekShifts.length > 0 ? 'text-red-600' : 'text-emerald-700'
+              openWeekShifts.length > 0 ? 'text-rose-700' : 'text-emerald-700'
             }`}
           >
             {openWeekShifts.length}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="tactile-panel tactile-card-3d rounded-2xl px-4 py-3.5">
           <div className="text-xs text-slate-500">Officers With Leave</div>
-          <div className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
+          <div className="mt-1 font-display text-xl font-extrabold text-amber-700 tabular-nums">
             {onLeaveThisWeek}
           </div>
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      {/* Toolbar & Roster Board */}
+      <div className="tactile-panel rounded-2xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-white">
+            <div className="tactile-well inline-flex rounded-xl overflow-hidden">
               <button
                 type="button"
                 onClick={() => stepPeriod(-1)}
                 aria-label="Previous period"
-                className="grid h-8 w-8 place-items-center text-slate-600 hover:bg-slate-50 hover:text-sky-700"
+                className="grid h-11 w-11 place-items-center text-slate-600 hover:bg-white hover:text-orange-700"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setAnchorIso(TODAY_ISO)}
-                className="border-x border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="border-x border-slate-200 px-3.5 min-h-[44px] text-xs font-semibold text-[#111827] hover:bg-white"
               >
                 Today
               </button>
@@ -218,12 +217,12 @@ export function RosterView({
                 type="button"
                 onClick={() => stepPeriod(1)}
                 aria-label="Next period"
-                className="grid h-8 w-8 place-items-center text-slate-600 hover:bg-slate-50 hover:text-sky-700"
+                className="grid h-11 w-11 place-items-center text-slate-600 hover:bg-white hover:text-orange-700"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-            <span className="font-display text-sm font-bold text-slate-900 px-1 tabular-nums">
+            <span className="font-display text-sm font-bold text-[#111827] px-1.5 tabular-nums">
               {periodLabel}
             </span>
           </div>
@@ -231,7 +230,7 @@ export function RosterView({
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
               />
               <input
@@ -240,7 +239,7 @@ export function RosterView({
                 onChange={(e) => setOfficerSearch(e.target.value)}
                 placeholder="Filter officer..."
                 aria-label="Filter roster by officer"
-                className="rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-sky-400 focus:bg-white focus:outline-none"
+                className="tactile-well min-h-[44px] rounded-xl py-2 pl-8 pr-3 text-xs text-[#111827] placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -248,26 +247,28 @@ export function RosterView({
               value={siteFilter}
               onChange={(e) => setSiteFilter(e.target.value)}
               aria-label="Filter roster by site"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-sky-400 focus:outline-none"
+              className="tactile-well min-h-[44px] rounded-xl px-3 py-2 text-xs font-medium text-[#111827] focus:border-orange-400 focus:bg-white focus:outline-none"
             >
-              <option value="ALL">All Sites</option>
+              <option value="ALL" className="bg-white text-[#111827]">
+                All Sites
+              </option>
               {ALL_SITES.map((s) => (
-                <option key={s} value={s}>
+                <option key={s} value={s} className="bg-white text-[#111827]">
                   {s}
                 </option>
               ))}
             </select>
 
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <div className="tactile-well inline-flex rounded-xl p-1">
               {(['ALL', 'Day', 'Night', 'OPEN'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTypeFilter(t)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                     typeFilter === t
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white border border-orange-200 text-orange-800 shadow-xs'
+                      : 'text-slate-600 hover:text-[#111827]'
                   }`}
                 >
                   {t === 'ALL' ? 'All' : t === 'OPEN' ? 'Open' : t}
@@ -275,24 +276,22 @@ export function RosterView({
               ))}
             </div>
 
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white overflow-hidden">
+            <div className="tactile-well inline-flex rounded-xl p-1">
               {(
                 [
                   { id: 'matrix', label: 'Weekly Roster' },
                   { id: 'month', label: 'Month' },
                   { id: 'list', label: 'Shift List' },
                 ] as const
-              ).map((tab, idx) => (
+              ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setMode(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    idx > 0 ? 'border-l border-slate-200' : ''
-                  } ${
+                  className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                     mode === tab.id
-                      ? 'bg-sky-600 text-white'
-                      : 'text-slate-600 hover:bg-slate-50'
+                      ? 'bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_3px_10px_rgba(234,88,12,0.3)]'
+                      : 'text-slate-600 hover:text-[#111827]'
                   }`}
                 >
                   {tab.label}
@@ -304,11 +303,11 @@ export function RosterView({
 
         {/* WEEKLY ROSTER MATRIX */}
         {mode === 'matrix' && (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full min-w-[780px] xl:table-fixed border-collapse text-left text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="w-44 px-3 py-2.5 font-bold uppercase tracking-wider text-slate-500">
+                  <th className="w-56 px-3 py-3 font-bold uppercase tracking-wider text-slate-500">
                     Officer / Post
                   </th>
                   {weekDays.map((dayIso) => {
@@ -317,18 +316,18 @@ export function RosterView({
                     return (
                       <th
                         key={dayIso}
-                        className={`px-1.5 py-2 text-center border-l border-slate-200 ${
-                          isToday ? 'bg-sky-50/70' : ''
+                        className={`px-1.5 py-2.5 text-center border-l border-slate-200 ${
+                          isToday ? 'bg-orange-50/80' : ''
                         }`}
                       >
                         <div className="text-[10px] font-semibold uppercase text-slate-500">
                           {weekday}
                         </div>
                         <div
-                          className={`mt-0.5 inline-flex items-center justify-center rounded-full px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
+                          className={`mt-1 inline-flex items-center justify-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
                             isToday
-                              ? 'bg-[#0a1628] text-white'
-                              : 'text-slate-900'
+                              ? 'bg-orange-500 text-white shadow-[0_3px_10px_rgba(249,115,22,0.35)]'
+                              : 'text-[#111827]'
                           }`}
                         >
                           {dayNum} {month}
@@ -336,7 +335,7 @@ export function RosterView({
                       </th>
                     );
                   })}
-                  <th className="w-16 border-l border-slate-200 px-2 py-2.5 text-right font-bold uppercase tracking-wider text-slate-500">
+                  <th className="w-16 border-l border-slate-200 px-2 py-3 text-right font-bold uppercase tracking-wider text-slate-500">
                     Hours
                   </th>
                 </tr>
@@ -344,14 +343,14 @@ export function RosterView({
 
               <tbody className="divide-y divide-slate-200">
                 {/* Unassigned / Open Shifts Row */}
-                <tr className="bg-red-50/30">
-                  <td className="px-3 py-2.5 align-top">
-                    <div className="flex items-center gap-1.5 font-semibold text-red-700">
+                <tr className="bg-rose-50/40">
+                  <td className="px-3 py-3 align-top">
+                    <div className="flex items-center gap-1.5 font-semibold text-rose-700">
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>Open Shifts</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      Click to assign
+                      Click chip to assign
                     </div>
                   </td>
                   {weekDays.map((dayIso) => {
@@ -362,7 +361,7 @@ export function RosterView({
                       <td
                         key={dayIso}
                         className={`border-l border-slate-200 p-1 align-top ${
-                          dayIso === TODAY_ISO ? 'bg-sky-50/30' : ''
+                          dayIso === TODAY_ISO ? 'bg-orange-50/40' : ''
                         }`}
                       >
                         <div className="space-y-1">
@@ -371,24 +370,24 @@ export function RosterView({
                               key={shift.id}
                               type="button"
                               onClick={() => onSelectShift(shift)}
-                              className="w-full rounded-md border border-red-200 bg-red-50 px-1.5 py-1 text-left hover:border-red-400 transition-colors"
+                              className="w-full min-h-[44px] rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-left hover:border-rose-300 hover:bg-rose-100/80 transition-colors"
                             >
-                              <div className="text-[11px] font-semibold text-red-800 truncate">
+                              <div className="text-[11px] font-semibold text-rose-900 truncate">
                                 {shift.site}
                               </div>
-                              <div className="font-mono text-[10px] text-red-700 tabular-nums truncate">
+                              <div className="font-mono text-[10px] text-rose-700 tabular-nums truncate">
                                 {shift.startTime}–{shift.endTime}
                               </div>
                             </button>
                           ))}
                           {dayOpen.length === 0 && (
-                            <div className="py-2 text-center text-[11px] text-slate-300">—</div>
+                            <div className="py-2.5 text-center text-[11px] text-slate-400">—</div>
                           )}
                         </div>
                       </td>
                     );
                   })}
-                  <td className="border-l border-slate-200 px-2 py-2.5 text-right font-mono text-[11px] font-bold text-red-700 tabular-nums">
+                  <td className="border-l border-slate-200 px-2 py-3 text-right font-mono text-[11px] font-bold text-rose-700 tabular-nums">
                     {openWeekShifts.length} open
                   </td>
                 </tr>
@@ -403,17 +402,17 @@ export function RosterView({
                   );
 
                   return (
-                    <tr key={officer.id} className="hover:bg-slate-50/60">
+                    <tr key={officer.id} className="hover:bg-slate-50/80">
                       <td className="px-3 py-2.5 align-top">
                         <div className="flex items-center gap-2 min-w-0">
-                          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-800">
+                          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-orange-200 bg-orange-50 text-[11px] font-bold text-orange-800">
                             {getInitials(officer.name)}
                           </div>
                           <div className="min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => onSelectOfficer(officer.id)}
-                              className="font-semibold text-slate-900 hover:text-sky-700 hover:underline text-left truncate block w-full"
+                              className="font-semibold text-[#111827] hover:text-orange-700 hover:underline text-left truncate block w-full"
                             >
                               {officer.name}
                             </button>
@@ -427,9 +426,9 @@ export function RosterView({
                               onClick={() => onStartVideoCall(officer)}
                               title={`Video Call ${officer.name}`}
                               aria-label={`Video Call ${officer.name}`}
-                              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 transition-colors"
+                              className="btn-tactile grid h-11 w-11 shrink-0 place-items-center rounded-xl text-orange-600"
                             >
-                              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Video className="h-4 w-4" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -446,11 +445,11 @@ export function RosterView({
                           <td
                             key={dayIso}
                             className={`group border-l border-slate-200 p-1 align-top ${
-                              isToday ? 'bg-sky-50/40' : ''
+                              isToday ? 'bg-orange-50/40' : ''
                             }`}
                           >
                             {leave ? (
-                              <div className="rounded-md border border-amber-200 bg-amber-50 px-1.5 py-1 text-[10px]">
+                              <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px]">
                                 <div className="font-semibold text-amber-900 truncate">
                                   On {leave.type}
                                 </div>
@@ -465,10 +464,10 @@ export function RosterView({
                                       key={shift.id}
                                       type="button"
                                       onClick={() => onSelectShift(shift)}
-                                      className={`w-full rounded-md border px-1.5 py-1 text-left transition-colors ${
+                                      className={`w-full min-h-[44px] rounded-lg border px-2 py-1.5 text-left transition-all active:translate-y-[1px] ${
                                         isNight
-                                          ? 'border-slate-700 bg-[#0a1628] text-white hover:bg-slate-800'
-                                          : 'border-sky-200 bg-sky-50 text-sky-950 hover:border-sky-400'
+                                          ? 'border-slate-800 bg-gradient-to-b from-slate-800 to-slate-900 text-white shadow-[0_4px_10px_-3px_rgba(17,24,39,0.28)] hover:brightness-110'
+                                          : 'border-orange-200 bg-orange-50 text-orange-950 shadow-[0_3px_8px_-3px_rgba(249,115,22,0.2)] hover:border-orange-300 hover:bg-orange-100/80'
                                       }`}
                                     >
                                       <div className="flex items-center justify-between gap-1">
@@ -476,14 +475,14 @@ export function RosterView({
                                           {shift.site}
                                         </span>
                                         {isNight ? (
-                                          <Moon className="h-2.5 w-2.5 shrink-0 text-sky-300" aria-hidden="true" />
+                                          <Moon className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
                                         ) : (
-                                          <Sun className="h-2.5 w-2.5 shrink-0 text-sky-600" aria-hidden="true" />
+                                          <Sun className="h-3 w-3 shrink-0 text-orange-600" aria-hidden="true" />
                                         )}
                                       </div>
                                       <div
                                         className={`mt-0.5 font-mono text-[10px] tabular-nums truncate ${
-                                          isNight ? 'text-sky-200' : 'text-sky-700'
+                                          isNight ? 'text-slate-300' : 'text-orange-800'
                                         }`}
                                       >
                                         {shift.startTime}–{shift.endTime}
@@ -504,7 +503,7 @@ export function RosterView({
                                   })
                                 }
                                 aria-label={`Assign shift to ${officer.name} on ${formatDateGB(dayIso)}`}
-                                className="flex h-10 w-full items-center justify-center rounded-md border border-dashed border-transparent text-slate-300 hover:border-sky-300 hover:bg-sky-50/50 hover:text-sky-600 transition-colors"
+                                className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-dashed border-transparent text-slate-300 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                               >
                                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -514,7 +513,7 @@ export function RosterView({
                       })}
 
                       <td className="border-l border-slate-200 px-2 py-2.5 text-right align-top">
-                        <div className="font-mono font-bold text-slate-900 tabular-nums">
+                        <div className="font-mono font-bold text-[#111827] tabular-nums">
                           {weekStats.totalHours} h
                         </div>
                         <div className="text-[10px] text-slate-500 tabular-nums">
@@ -531,11 +530,11 @@ export function RosterView({
 
         {/* MONTH CALENDAR VIEW */}
         {mode === 'month' && (
-          <div className="mt-4 grid grid-cols-7 border-t border-l border-slate-200 rounded-xl overflow-hidden">
+          <div className="mt-4 grid grid-cols-7 border-t border-l border-slate-200 rounded-2xl overflow-hidden bg-white">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <div
                 key={d}
-                className="border-r border-b border-slate-200 bg-slate-50 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500"
+                className="border-r border-b border-slate-200 bg-slate-50 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500"
               >
                 {d}
               </div>
@@ -546,14 +545,16 @@ export function RosterView({
               return (
                 <div
                   key={cell.iso}
-                  className={`min-h-[104px] border-r border-b border-slate-200 p-1.5 text-xs ${
-                    cell.inMonth ? 'bg-white' : 'bg-slate-50/60 text-slate-400'
+                  className={`min-h-[108px] border-r border-b border-slate-200 p-1.5 text-xs ${
+                    cell.inMonth ? 'bg-white' : 'bg-slate-50 text-slate-400'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span
                       className={`inline-grid h-6 w-6 place-items-center rounded-full font-mono text-xs font-semibold tabular-nums ${
-                        isToday ? 'bg-[#0a1628] text-white' : ''
+                        isToday
+                          ? 'bg-orange-500 text-white shadow-[0_2px_8px_rgba(249,115,22,0.4)]'
+                          : 'text-[#111827]'
                       }`}
                     >
                       {cell.dayNum}
@@ -562,7 +563,7 @@ export function RosterView({
                       type="button"
                       onClick={() => onCreateShift({ date: cell.iso })}
                       aria-label={`Add shift on ${formatDateGB(cell.iso)}`}
-                      className="rounded p-0.5 text-slate-400 hover:bg-sky-50 hover:text-sky-700"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-orange-50 hover:text-orange-600"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -575,12 +576,12 @@ export function RosterView({
                           key={s.id}
                           type="button"
                           onClick={() => onSelectShift(s)}
-                          className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-semibold ${
+                          className={`block w-full truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-semibold ${
                             s.status === 'Open'
-                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              ? 'border-rose-200 bg-rose-50 text-rose-800'
                               : s.shiftType === 'Night'
-                                ? 'bg-[#0a1628] text-sky-100'
-                                : 'bg-sky-50 text-sky-900'
+                                ? 'border-slate-800 bg-slate-800 text-white'
+                                : 'border-orange-200 bg-orange-50 text-orange-900'
                           }`}
                         >
                           {officer ? officer.name.split(' ')[0] : 'OPEN'} · {s.site}
@@ -614,7 +615,7 @@ export function RosterView({
                   <th className="py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {filteredShifts
                   .slice()
                   .sort((a, b) => a.date.localeCompare(b.date))
@@ -622,7 +623,7 @@ export function RosterView({
                     const officer = shift.officerId ? officerMap.get(shift.officerId) : undefined;
                     return (
                       <tr key={shift.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 pr-3 font-medium text-slate-900 tabular-nums">
+                        <td className="py-2.5 pr-3 font-medium text-[#111827] tabular-nums">
                           {formatDateGB(shift.date)}
                         </td>
                         <td className="py-2.5 pr-3">
@@ -630,16 +631,16 @@ export function RosterView({
                             <button
                               type="button"
                               onClick={() => onSelectOfficer(officer.id)}
-                              className="font-semibold text-sky-700 hover:underline"
+                              className="font-semibold text-orange-700 hover:underline"
                             >
                               {officer.name}
                             </button>
                           ) : (
-                            <span className="font-semibold text-red-600">Unassigned</span>
+                            <span className="font-semibold text-rose-700">Unassigned</span>
                           )}
                         </td>
-                        <td className="py-2.5 pr-3 text-slate-800">{shift.site}</td>
-                        <td className="py-2.5 pr-3 text-slate-500">{shift.client}</td>
+                        <td className="py-2.5 pr-3 text-[#111827]">{shift.site}</td>
+                        <td className="py-2.5 pr-3 text-slate-600">{shift.client}</td>
                         <td className="py-2.5 pr-3 font-mono text-slate-700 tabular-nums">
                           {shift.startTime}–{shift.endTime} ({shift.shiftType})
                         </td>
@@ -661,7 +662,7 @@ export function RosterView({
                           <button
                             type="button"
                             onClick={() => onSelectShift(shift)}
-                            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                            className="btn-tactile rounded-xl px-3.5 py-2 font-semibold"
                           >
                             {officer ? 'Manage' : 'Assign'}
                           </button>

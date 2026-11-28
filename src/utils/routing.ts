@@ -7,6 +7,7 @@ const VALID_SECTIONS: readonly NavSection[] = [
   'roster',
   'live-map',
   'staff',
+  'communications',
   'officer-profile',
   'officer-dashboard',
   'attendance',

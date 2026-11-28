@@ -3,6 +3,7 @@ export type NavSection =
   | 'roster'
   | 'live-map'
   | 'staff'
+  | 'communications'
   | 'officer-profile'
   | 'officer-dashboard'
   | 'attendance'

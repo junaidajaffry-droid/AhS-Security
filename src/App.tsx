@@ -100,6 +100,11 @@ const CommunicationsPanel = lazyWithRetry(() =>
     default: m.CommunicationsPanel,
   }))
 );
+const CommunicationsHubView = lazyWithRetry(() =>
+  import('./components/CommunicationsHubView').then((m) => ({
+    default: m.CommunicationsHubView,
+  }))
+);
 const VideoCallModal = lazyWithRetry(() =>
   import('./components/VideoCallModal').then((m) => ({ default: m.VideoCallModal }))
 );
@@ -140,16 +145,16 @@ function ViewLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
+      className="tactile-panel space-y-4 rounded-2xl p-6"
     >
-      <div className="h-5 w-48 animate-pulse rounded bg-slate-200" />
+      <div className="h-5 w-48 animate-pulse rounded-lg bg-slate-200/80" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
       </div>
-      <div className="h-56 animate-pulse rounded-xl bg-slate-100" />
+      <div className="h-56 animate-pulse rounded-2xl bg-slate-100" />
       <span className="sr-only">Loading view…</span>
     </div>
   );
@@ -292,6 +297,33 @@ export default function App() {
       if (parsed.section === 'roster') {
         setRosterSiteFilter(parsed.rosterSiteFilter ?? 'ALL');
       }
+      setAssignShiftModal(null);
+      setDetailShift(null);
+      setRenewSiaOfficer(null);
+      setOfficerFormModal(null);
+      setCertOfficer(null);
+      setShowLogLeaveModal(false);
+      setReviewInvoice(null);
+      setChatModal(null);
+      setSession((prev) => {
+        if (prev.mode !== 'demo') return prev;
+        if (parsed.section === 'officer-dashboard' && prev.role !== 'officer') {
+          const targetOff =
+            INITIAL_OFFICERS.find((o) => o.id === activeOfficerPortalId) ?? INITIAL_OFFICERS[0];
+          return {
+            ...prev,
+            role: 'officer',
+            officerId: targetOff?.id,
+            uid: `demo-${targetOff?.id ?? 'off-james'}`,
+            email: targetOff?.email ?? 'officer@ahssecurity.co.uk',
+            displayName: targetOff?.name ?? 'Officer',
+          };
+        }
+        if (parsed.section !== 'officer-dashboard' && prev.role === 'officer') {
+          return DEMO_ADMIN_SESSION;
+        }
+        return prev;
+      });
     };
 
     window.addEventListener('hashchange', handleRouteSync);
@@ -301,7 +333,7 @@ export default function App() {
       window.removeEventListener('popstate', handleRouteSync);
       window.clearTimeout(toastTimerRef.current);
     };
-  }, []);
+  }, [activeOfficerPortalId]);
 
   // Firebase Auth listener
   useEffect(() => {
@@ -534,6 +566,16 @@ export default function App() {
       return res.isStale || res.isOutsideGeofence;
     }).length;
   }, [guardLocations, officers]);
+
+  const unreadMessageCount = useMemo(
+    () =>
+      Object.values(messagesByOfficer).reduce(
+        (sum, list) =>
+          sum + list.filter((m) => m.senderRole === 'officer' && !m.readByAdmin).length,
+        0
+      ),
+    [messagesByOfficer]
+  );
 
   const selectedOfficer =
     officers.find((o) => o.id === selectedOfficerId) ?? officers[0] ?? null;
@@ -1264,7 +1306,7 @@ export default function App() {
     session.role === 'officer' ? 'officer-dashboard' : section;
 
   return (
-    <div className="min-h-screen flex bg-[#f1f5f9] text-[#0f172a]">
+    <div className="min-h-screen flex bg-[#F6F7F9] text-[#111827]">
       <Sidebar
         activeSection={effectiveSection}
         viewerRole={session.role}
@@ -1272,9 +1314,11 @@ export default function App() {
         mobileOpen={mobileMenuOpen}
         openShiftCount={openShiftCount}
         liveAlertCount={liveAlertCount}
+        unreadMessageCount={unreadMessageCount}
         onNavigate={(next) => {
           navigateTo(next, next === 'roster' ? { site: 'ALL' } : undefined);
         }}
+        onSwitchRole={handleSwitchRole}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
@@ -1294,7 +1338,7 @@ export default function App() {
           onSignOut={handleSignOut}
         />
 
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="flex-1 px-3 py-4 pb-24 sm:px-5 lg:py-5 lg:pb-6">
           <ErrorBoundary
             key={`${effectiveSection}-${selectedOfficerId}-${activeOfficer?.id ?? ''}`}
             variant="section"
@@ -1373,6 +1417,19 @@ export default function App() {
                 />
               )}
 
+              {effectiveSection === 'communications' && (
+                <CommunicationsHubView
+                  officers={officers}
+                  locations={guardLocations}
+                  messagesByOfficer={messagesByOfficer}
+                  onSendText={handleSendTextMessage}
+                  onSendVoice={handleSendVoiceMessage}
+                  onToggleCanCommunicate={handleToggleCanCommunicate}
+                  onStartVideoCall={handleStartVideoCall}
+                  onMarkRead={handleMarkMessagesRead}
+                />
+              )}
+
               {effectiveSection === 'staff' && (
                 <StaffDirectoryView
                   officers={officers}
@@ -1418,17 +1475,17 @@ export default function App() {
                     onStartVideoCall={handleStartVideoCall}
                   />
                 ) : (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-                    <h2 className="font-display text-base font-bold text-slate-900">
+                  <div className="tactile-panel rounded-2xl p-8 text-center">
+                    <h2 className="font-display text-base font-bold text-[#111827]">
                       Officer profile unavailable
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-slate-600">
                       No officer records are currently loaded.
                     </p>
                     <button
                       type="button"
                       onClick={() => navigateTo('staff')}
-                      className="mt-4 rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e293b]"
+                      className="btn-tactile-primary mt-4 rounded-xl px-4 py-2 text-xs font-semibold"
                     >
                       Open Staff Directory
                     </button>
@@ -1463,37 +1520,56 @@ export default function App() {
           </ErrorBoundary>
         </main>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-6 py-3.5 text-xs text-slate-500">
-          <span>Copyright 2026 © AHS Security Ltd. All rights reserved.</span>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/85 backdrop-blur-md px-6 py-4 pb-24 lg:pb-4 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold text-[#111827]">
+              2026 © AHS Group — Security Operations • Brentwood, Essex
+            </span>
+            <span className="hidden sm:inline text-slate-300">|</span>
+            <span className="text-slate-500">
+              SIA Licensed · BS7858 Vetted · NASDU · SafeContractor · Constructionline Gold · ICO Registered
+            </span>
+            <span className="hidden sm:inline text-slate-300">|</span>
+            <span className="font-mono font-semibold text-orange-700">
+              24/7 Control Room: +44 7450 230 344
+            </span>
+          </div>
           {session.role === 'admin' && (
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => navigateTo('dashboard')}
-                className="hover:text-slate-800"
-              >
-                Dashboard
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('roster', { site: 'ALL' })}
-                className="hover:text-slate-800"
-              >
-                Roster
-              </button>
+            <div className="flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={() => navigateTo('live-map')}
-                className="hover:text-slate-800"
+                className="font-medium hover:text-orange-600 transition-colors"
               >
                 Live Map
               </button>
               <button
                 type="button"
+                onClick={() => navigateTo('roster', { site: 'ALL' })}
+                className="font-medium hover:text-orange-600 transition-colors"
+              >
+                Roster
+              </button>
+              <button
+                type="button"
                 onClick={() => navigateTo('staff')}
-                className="hover:text-slate-800"
+                className="font-medium hover:text-orange-600 transition-colors"
               >
                 Staff Directory
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('communications')}
+                className="font-medium hover:text-orange-600 transition-colors"
+              >
+                Communications
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('dashboard')}
+                className="font-medium hover:text-orange-600 transition-colors"
+              >
+                Overview
               </button>
             </div>
           )}
@@ -1582,14 +1658,14 @@ export default function App() {
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Communications with ${chatModalOfficer.name}`}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
               >
                 <div className="relative w-full max-w-2xl">
                   <button
                     type="button"
                     onClick={() => setChatModal(null)}
                     aria-label="Close communications dialog"
-                    className="absolute -top-3 -right-3 z-10 grid h-8 w-8 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-md hover:text-slate-900"
+                    className="btn-tactile absolute -top-3 -right-3 z-10 grid h-11 w-11 place-items-center rounded-full text-slate-600 hover:text-[#111827]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1631,9 +1707,10 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0a1628] px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+          className="tactile-panel fixed bottom-24 lg:bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border-orange-300 border-l-4 border-l-orange-500 px-4 py-2.5 text-xs font-semibold text-[#111827]"
         >
-          {toastMsg}
+          <span className="h-2 w-2 shrink-0 rounded-full bg-orange-500" aria-hidden="true" />
+          <span>{toastMsg}</span>
         </div>
       )}
     </div>

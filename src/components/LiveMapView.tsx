@@ -6,6 +6,8 @@ import {
   MapPin,
   MessageSquare,
   Mic,
+  Radio,
+  ShieldCheck,
   Video,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +19,7 @@ import {
 } from '../utils/geolocation';
 import { getInitials, getSiaStatus } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
+import { TactileToggle } from './TactileToggle';
 
 interface LiveMapViewProps {
   officers: Officer[];
@@ -38,7 +41,9 @@ export function LiveMapView({
   const [selectedOfficerId, setSelectedOfficerId] = useState<string>(
     locations[0]?.officerId ?? officers[0]?.id ?? ''
   );
-  const [filterMode, setFilterMode] = useState<'ALL' | 'ON_DUTY' | 'ALERTS'>('ALL');
+  const [filterMode, setFilterMode] = useState<
+    'ALL' | 'ON_DUTY' | 'INSIDE_GEOFENCE' | 'ALERTS'
+  >('ALL');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [mapError, setMapError] = useState<string | null>(null);
 
@@ -87,6 +92,9 @@ export function LiveMapView({
   const filteredGuards = useMemo(() => {
     return enrichedGuards.filter((item) => {
       if (filterMode === 'ON_DUTY') return item.location.dutyStatus === 'On Duty';
+      if (filterMode === 'INSIDE_GEOFENCE') {
+        return !item.evalResult.isOutsideGeofence && item.location.dutyStatus === 'On Duty';
+      }
       if (filterMode === 'ALERTS') {
         return item.evalResult.isStale || item.evalResult.isOutsideGeofence;
       }
@@ -94,7 +102,6 @@ export function LiveMapView({
     });
   }, [enrichedGuards, filterMode]);
 
-  // Initialize Leaflet map once
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -132,90 +139,109 @@ export function LiveMapView({
     }
   }, []);
 
-  // Sync guard pins, accuracy circles, and site geofences cleanly using custom divIcon (no broken default PNG paths)
   useEffect(() => {
     const group = layerGroupRef.current;
     if (!group) return;
     try {
       group.clearLayers();
 
-    // Draw site geofence perimeters
-    Object.values(SITE_COORDINATES).forEach((site) => {
-      L.circle([site.lat, site.lng], {
-        radius: site.radiusMeters,
-        color: '#0284c7',
-        weight: 1.5,
-        dashArray: '4 4',
-        fillColor: '#38bdf8',
-        fillOpacity: 0.08,
-      })
-        .bindTooltip(`${site.site} (${site.radiusMeters}m geofence)`, {
-          direction: 'top',
-        })
-        .addTo(group);
-    });
-
-    filteredGuards.forEach(({ officer, location, evalResult }) => {
-      const hasAlert = evalResult.isOutsideGeofence || evalResult.isStale;
-      const isOnDuty = location.dutyStatus === 'On Duty';
-      const ringColor = hasAlert
-        ? '#dc2626'
-        : isOnDuty
-          ? '#059669'
-          : '#64748b';
-      const bgColor = hasAlert
-        ? '#fef2f2'
-        : isOnDuty
-          ? '#0a1628'
-          : '#475569';
-      const textColor = hasAlert ? '#991b1b' : '#ffffff';
-
-      // Accuracy halo
-      if (isOnDuty) {
-        L.circle([location.lat, location.lng], {
-          radius: Math.max(25, Math.min(250, location.accuracy)),
-          color: ringColor,
-          weight: 1,
-          fillColor: ringColor,
+      Object.values(SITE_COORDINATES).forEach((site) => {
+        L.circle([site.lat, site.lng], {
+          radius: site.radiusMeters,
+          color: '#EA580C',
+          weight: 2,
+          dashArray: '5 5',
+          fillColor: '#F97316',
           fillOpacity: 0.14,
-        }).addTo(group);
-      }
-
-      const pinHtml = `
-        <div style="
-          width: 36px;
-          height: 36px;
-          border-radius: 9999px;
-          background: ${bgColor};
-          color: ${textColor};
-          border: 3px solid ${ringColor};
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 800;
-          font-size: 12px;
-          font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
-        ">
-          ${getInitials(officer.name)}
-        </div>
-      `;
-
-      const icon = L.divIcon({
-        html: pinHtml,
-        className: 'ahs-guard-pin',
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
+        })
+          .bindTooltip(`${site.site} (${site.radiusMeters}m geofence)`, {
+            direction: 'top',
+          })
+          .addTo(group);
       });
 
-      const marker = L.marker([location.lat, location.lng], { icon });
-      marker.on('click', () => setSelectedOfficerId(officer.id));
-      marker.bindTooltip(
-        `${officer.name} · ${location.dutyStatus} · ${evalResult.relativeAgeLabel}`,
-        { direction: 'top', offset: [0, -16] }
-      );
-      marker.addTo(group);
-    });
+      filteredGuards.forEach(({ officer, location, evalResult }) => {
+        const hasAlert = evalResult.isOutsideGeofence || evalResult.isStale;
+        const isOnDuty = location.dutyStatus === 'On Duty';
+        const ringColor = hasAlert
+          ? '#EF4444'
+          : isOnDuty
+            ? '#10B981'
+            : '#64748B';
+        const badgeBg = hasAlert
+          ? '#FEF2F2'
+          : isOnDuty
+            ? '#FFFFFF'
+            : '#F1F5F9';
+        const badgeText = hasAlert
+          ? '#B91C1C'
+          : isOnDuty
+            ? '#065F46'
+            : '#334155';
+        const shadowColor = hasAlert
+          ? 'rgba(239, 68, 68, 0.35)'
+          : isOnDuty
+            ? 'rgba(16, 185, 129, 0.32)'
+            : 'rgba(15, 23, 42, 0.18)';
+
+        if (isOnDuty) {
+          L.circle([location.lat, location.lng], {
+            radius: Math.max(25, Math.min(250, location.accuracy)),
+            color: ringColor,
+            weight: 1.5,
+            fillColor: ringColor,
+            fillOpacity: 0.16,
+          }).addTo(group);
+        }
+
+        const pulseMarkup = isOnDuty
+          ? `<span class="ahs-pin-pulse" style="
+              position:absolute;
+              inset:-6px;
+              border-radius:9999px;
+              border:2px solid ${ringColor};
+              pointer-events:none;
+            "></span>`
+          : '';
+
+        const pinHtml = `
+          <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
+            ${pulseMarkup}
+            <div style="
+              width:40px;
+              height:40px;
+              border-radius:9999px;
+              background:${badgeBg};
+              color:${badgeText};
+              border:3px solid ${ringColor};
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              font-weight:800;
+              font-size:12px;
+              font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+              box-shadow:0 8px 18px ${shadowColor}, inset 0 1px 0 rgba(255,255,255,0.95);
+            ">
+              ${getInitials(officer.name)}
+            </div>
+          </div>
+        `;
+
+        const icon = L.divIcon({
+          html: pinHtml,
+          className: 'ahs-guard-pin',
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        });
+
+        const marker = L.marker([location.lat, location.lng], { icon });
+        marker.on('click', () => setSelectedOfficerId(officer.id));
+        marker.bindTooltip(
+          `${officer.name} · ${location.dutyStatus} · ${evalResult.relativeAgeLabel}`,
+          { direction: 'top', offset: [0, -18] }
+        );
+        marker.addTo(group);
+      });
     } catch (err) {
       setMapError(
         err instanceof Error ? err.message : 'Map layer sync unavailable'
@@ -257,6 +283,9 @@ export function LiveMapView({
   const onDutyCount = enrichedGuards.filter(
     (g) => g.location.dutyStatus === 'On Duty'
   ).length;
+  const insideGeofenceCount = enrichedGuards.filter(
+    (g) => g.location.dutyStatus === 'On Duty' && !g.evalResult.isOutsideGeofence
+  ).length;
   const alertCount = enrichedGuards.filter(
     (g) => g.evalResult.isStale || g.evalResult.isOutsideGeofence
   ).length;
@@ -264,22 +293,23 @@ export function LiveMapView({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="tactile-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
         <div>
-          <h1 className="font-display text-base font-bold text-slate-900">
-            Live Guard Locations &amp; Geofence Monitor
+          <h1 className="font-display text-lg font-bold text-[#111827]">
+            Live Guard Map &amp; Geofence Telemetry
           </h1>
-          <p className="text-xs text-slate-500">
-            Real-time GPS telemetry, post geofence verification, and instant dispatch actions
+          <p className="text-xs text-slate-600">
+            Real-time GPS perimeter tracking across UK client sites with one-tap messaging, voice notes, and video dispatch
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <div className="tactile-well inline-flex flex-wrap rounded-xl p-1 gap-1">
             {(
               [
                 { id: 'ALL', label: `All (${enrichedGuards.length})` },
                 { id: 'ON_DUTY', label: `On Duty (${onDutyCount})` },
+                { id: 'INSIDE_GEOFENCE', label: `In Geofence (${insideGeofenceCount})` },
                 { id: 'ALERTS', label: `Alerts (${alertCount})` },
               ] as const
             ).map((opt) => (
@@ -287,10 +317,10 @@ export function LiveMapView({
                 key={opt.id}
                 type="button"
                 onClick={() => setFilterMode(opt.id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                   filterMode === opt.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_3px_10px_rgba(234,88,12,0.3)]'
+                    : 'text-slate-600 hover:text-[#111827]'
                 }`}
               >
                 {opt.label}
@@ -301,116 +331,180 @@ export function LiveMapView({
           <button
             type="button"
             onClick={fitAllGuards}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+            className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
           >
-            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+            <LocateFixed className="h-4 w-4 text-orange-600" aria-hidden="true" />
             <span>Fit All Pins</span>
           </button>
         </div>
       </div>
 
-      {/* Map + Guard List */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      {/* Map + Guard Telemetry Deck */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="xl:col-span-7 flex flex-col gap-4">
-          <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div
-              ref={mapContainerRef}
-              aria-label="Live guard locations map"
-              className="h-[440px] w-full z-10"
-            />
-            {mapError && (
+          {/* Sleek Porcelain 3D Map Viewport Bevel */}
+          <div className="tactile-panel rounded-2xl p-2">
+            <div className="tactile-well relative overflow-hidden rounded-xl">
               <div
-                role="status"
-                className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/95 p-6 text-center"
-              >
-                <MapPin className="mb-2 h-6 w-6 text-slate-400" aria-hidden="true" />
-                <p className="text-sm font-semibold text-slate-800">
-                  Interactive Map Fallback Active
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-500">
-                  Live telemetry and coordinates remain available in the officer list ({mapError}).
-                </p>
+                ref={mapContainerRef}
+                aria-label="Live guard locations map"
+                className="h-[440px] w-full z-10"
+              />
+
+              {/* Floating Light-Glass Telemetry Filter Pills */}
+              <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('ON_DUTY')}
+                  className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-xl transition-all shadow-[0_8px_20px_rgba(15,23,42,0.14)] ${
+                    filterMode === 'ON_DUTY'
+                      ? 'border-emerald-300 bg-emerald-50/95 text-emerald-950'
+                      : 'border-white/90 bg-white/90 text-[#111827] hover:border-emerald-300'
+                  }`}
+                >
+                  <Radio className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  <span className="tabular-nums">Active Guards: {onDutyCount}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('INSIDE_GEOFENCE')}
+                  className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-xl transition-all shadow-[0_8px_20px_rgba(15,23,42,0.14)] ${
+                    filterMode === 'INSIDE_GEOFENCE'
+                      ? 'border-orange-300 bg-orange-50/95 text-orange-950'
+                      : 'border-white/90 bg-white/90 text-[#111827] hover:border-orange-300'
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
+                  <span className="tabular-nums">Inside Geofence: {insideGeofenceCount}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('ALERTS')}
+                  className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-xl transition-all shadow-[0_8px_20px_rgba(15,23,42,0.14)] ${
+                    filterMode === 'ALERTS'
+                      ? 'border-rose-300 bg-rose-50/95 text-rose-950'
+                      : 'border-white/90 bg-white/90 text-[#111827] hover:border-rose-300'
+                  }`}
+                >
+                  <AlertTriangle
+                    className={`h-3.5 w-3.5 ${alertCount > 0 ? 'text-rose-600' : 'text-slate-400'}`}
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">Alerts: {alertCount}</span>
+                </button>
               </div>
-            )}
+
+              {mapError && (
+                <div
+                  role="status"
+                  className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/95 p-6 text-center"
+                >
+                  <MapPin className="mb-2 h-6 w-6 text-orange-600" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-[#111827]">
+                    Interactive Map Fallback Active
+                  </p>
+                  <p className="mt-1 max-w-sm text-xs text-slate-600">
+                    Live telemetry and coordinates remain available in the officer list ({mapError}).
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
+          {/* Selected Pin Dock */}
           {selectedGuard && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectOfficer(selectedGuard.officer.id)}
-                      className="font-display text-sm font-bold text-slate-900 hover:text-sky-700 hover:underline"
-                    >
-                      {selectedGuard.officer.name}
-                    </button>
-                    <StatusBadge
-                      label={selectedGuard.location.dutyStatus}
-                      tone={
-                        selectedGuard.location.dutyStatus === 'On Duty'
-                          ? 'ok'
-                          : 'neutral'
-                      }
-                    />
-                    <StatusBadge
-                      label={
-                        selectedGuard.sia.state === 'Valid'
-                          ? 'SIA Valid'
-                          : selectedGuard.sia.state === 'Expiring'
-                            ? 'SIA Expiring'
-                            : 'SIA Expired'
-                      }
-                      tone={
-                        selectedGuard.sia.state === 'Valid'
-                          ? 'ok'
-                          : selectedGuard.sia.state === 'Expiring'
-                            ? 'warn'
-                            : 'bad'
-                      }
-                    />
+            <div className="tactile-panel rounded-2xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-orange-50 border border-orange-200 font-display text-sm font-extrabold text-[#111827] ${
+                      selectedGuard.evalResult.isOutsideGeofence ||
+                      selectedGuard.evalResult.isStale
+                        ? 'guard-ring-alert'
+                        : selectedGuard.location.dutyStatus === 'On Duty'
+                          ? 'guard-ring-active'
+                          : 'guard-ring-idle'
+                    }`}
+                  >
+                    {getInitials(selectedGuard.officer.name)}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                      {selectedGuard.officer.primarySite}
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      ±{selectedGuard.location.accuracy} m GPS
-                    </span>
-                    <span className="tabular-nums">
-                      {selectedGuard.evalResult.relativeAgeLabel}
-                    </span>
-                    {selectedGuard.evalResult.distanceMeters !== null && (
-                      <span className="font-mono tabular-nums">
-                        {selectedGuard.evalResult.distanceMeters} m from post
+
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectOfficer(selectedGuard.officer.id)}
+                        className="font-display text-base font-bold text-[#111827] hover:text-orange-700 hover:underline"
+                      >
+                        {selectedGuard.officer.name}
+                      </button>
+                      <StatusBadge
+                        label={selectedGuard.location.dutyStatus}
+                        tone={
+                          selectedGuard.location.dutyStatus === 'On Duty' ? 'ok' : 'neutral'
+                        }
+                      />
+                      <StatusBadge
+                        label={
+                          selectedGuard.sia.state === 'Valid'
+                            ? 'SIA Valid'
+                            : selectedGuard.sia.state === 'Expiring'
+                              ? 'SIA Expiring'
+                              : 'SIA Expired'
+                        }
+                        tone={
+                          selectedGuard.sia.state === 'Valid'
+                            ? 'ok'
+                            : selectedGuard.sia.state === 'Expiring'
+                              ? 'warn'
+                              : 'bad'
+                        }
+                      />
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
+                        {selectedGuard.officer.primarySite}
                       </span>
-                    )}
+                      <span className="font-mono tabular-nums text-slate-500">
+                        ±{selectedGuard.location.accuracy} m GPS
+                      </span>
+                      <span className="tabular-nums text-slate-500">
+                        {selectedGuard.evalResult.relativeAgeLabel}
+                      </span>
+                      {selectedGuard.evalResult.distanceMeters !== null && (
+                        <span className="font-mono font-semibold tabular-nums text-orange-700">
+                          {selectedGuard.evalResult.distanceMeters} m from post
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
+                {/* One-Tap 3D Pill Action Bar */}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenChat(selectedGuard.officer, false)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                   >
-                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                    <MessageSquare className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
                     <span>Message</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenChat(selectedGuard.officer, true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                   >
-                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Mic className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                     <span>Voice Note</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onStartVideoCall(selectedGuard.officer)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#0a1628] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                   >
                     <Video className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Video Call</span>
@@ -422,39 +516,48 @@ export function LiveMapView({
         </div>
 
         {/* Right Guard Telemetry Cards */}
-        <div className="xl:col-span-5 space-y-3">
+        <div className="xl:col-span-5 space-y-3.5">
           {filteredGuards.map(({ officer, location, evalResult, sia }) => {
             const isSelected = selectedGuard?.officer.id === officer.id;
             const hasWarning = evalResult.isStale || evalResult.isOutsideGeofence;
+            const isOnDuty = location.dutyStatus === 'On Duty';
 
             return (
               <div
                 key={officer.id}
-                className={`rounded-xl border bg-white p-4 transition-colors ${
+                className={`tactile-panel tactile-card-3d rounded-2xl p-4 ${
                   isSelected
-                    ? 'border-sky-400 ring-2 ring-sky-100'
+                    ? 'border-orange-300 ring-1 ring-orange-300/70'
                     : hasWarning
                       ? 'border-amber-300'
-                      : 'border-slate-200'
+                      : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => focusGuardOnMap(officer.id)}
-                    className="flex items-start gap-3 text-left min-w-0 flex-1"
+                    className="flex min-h-[44px] items-start gap-3.5 text-left min-w-0 flex-1"
                   >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-100 text-xs font-bold text-sky-800">
+                    <div
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 border border-slate-200 text-xs font-extrabold text-[#111827] ${
+                        hasWarning
+                          ? 'guard-ring-alert'
+                          : isOnDuty
+                            ? 'guard-ring-active'
+                            : 'guard-ring-idle'
+                      }`}
+                    >
                       {getInitials(officer.name)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-sm text-slate-900">
+                        <span className="font-display font-bold text-sm text-[#111827]">
                           {officer.name}
                         </span>
                         <StatusBadge
                           label={location.dutyStatus}
-                          tone={location.dutyStatus === 'On Duty' ? 'ok' : 'neutral'}
+                          tone={isOnDuty ? 'ok' : 'neutral'}
                         />
                         <StatusBadge
                           label={sia.state === 'Valid' ? 'SIA Valid' : sia.state}
@@ -467,14 +570,16 @@ export function LiveMapView({
                           }
                         />
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
+                      <div className="mt-1 text-xs text-slate-600">
                         {officer.employeeCode} · {officer.primarySite}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
                         <span>{evalResult.relativeAgeLabel}</span>
                         <span>±{location.accuracy} m</span>
                         {evalResult.distanceMeters !== null && (
-                          <span>{evalResult.distanceMeters} m from post</span>
+                          <span className="font-semibold text-orange-700">
+                            {evalResult.distanceMeters} m from post
+                          </span>
                         )}
                       </div>
                     </div>
@@ -482,8 +587,8 @@ export function LiveMapView({
                 </div>
 
                 {hasWarning && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-900">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                     {evalResult.isStale && (
                       <span>Stale GPS ({evalResult.staleMinutes}m without update)</span>
                     )}
@@ -496,40 +601,39 @@ export function LiveMapView({
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                    <input
-                      type="checkbox"
-                      checked={officer.canCommunicate}
-                      onChange={(e) =>
-                        onToggleCanCommunicate(officer.id, e.target.checked)
-                      }
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600"
-                    />
-                    <span>Allow Comms</span>
-                  </label>
+                {/* One-Tap Guard Controls */}
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3">
+                  <TactileToggle
+                    checked={officer.canCommunicate}
+                    onChange={(next) => onToggleCanCommunicate(officer.id, next)}
+                    label="Allow Communication"
+                    compact
+                    ariaLabel={`Allow Communication for ${officer.name}`}
+                  />
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onOpenChat(officer, false)}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                      className="btn-tactile inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
                     >
-                      Message
+                      <MessageSquare className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
+                      <span>Message</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenChat(officer, true)}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                      className="btn-tactile inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
                     >
-                      Voice Note
+                      <Mic className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Voice Note</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onStartVideoCall(officer)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0a1628] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
+                      className="btn-tactile-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                     >
-                      <Video className="h-3 w-3" aria-hidden="true" />
+                      <Video className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Video Call</span>
                     </button>
                   </div>

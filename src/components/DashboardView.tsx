@@ -134,32 +134,32 @@ export function DashboardView({
   return (
     <div className="space-y-5">
       {/* Breadcrumb bar */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3.5">
-        <h1 className="font-display text-base font-bold text-slate-900">Dashboard</h1>
-        <span className="text-xs font-medium text-slate-500">Operations Overview</span>
+      <div className="tactile-panel flex items-center justify-between rounded-2xl px-5 py-3.5">
+        <h1 className="font-display text-base font-bold text-[#111827]">Control Overview</h1>
+        <span className="text-xs font-medium text-slate-500">
+          24/7 UK Control Room · Operations Summary
+        </span>
       </div>
 
       {/* Greeting & Date Range */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
+          <h2 className="font-display text-xl font-bold text-[#111827]">
             {greetingPart}, Admin
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500">{todayLabel}</p>
+          <p className="mt-0.5 text-sm text-slate-600">{todayLabel}</p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-sky-200 bg-white overflow-hidden">
-          {([7, 30, 90] as const).map((days, idx) => (
+        <div className="tactile-well inline-flex rounded-xl p-1">
+          {([7, 30, 90] as const).map((days) => (
             <button
               key={days}
               type="button"
               onClick={() => setRange(days)}
-              className={`px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                idx > 0 ? 'border-l border-sky-200' : ''
-              } ${
+              className={`min-h-[44px] rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 range === days
-                  ? 'bg-[#0a1628] text-white'
-                  : 'text-sky-700 hover:bg-sky-50'
+                  ? 'bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_3px_10px_rgba(234,88,12,0.3)]'
+                  : 'text-slate-600 hover:text-[#111827] hover:bg-white/70'
               }`}
             >
               Last {days} days
@@ -176,39 +176,39 @@ export function DashboardView({
         >
           Needs your attention
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="tactile-panel rounded-2xl p-4">
           {attentionItems.length === 0 ? (
             <div className="py-4 text-center text-sm text-slate-500">
               All licences, shifts, and invoices are up to date.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {attentionItems.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 px-3.5 py-2.5"
+                  className="tactile-well flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold ${
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-sm font-bold ${
                         item.severity === 'bad'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-sky-100 text-sky-700'
+                          ? 'border-rose-200 bg-rose-50 text-rose-700'
+                          : 'border-orange-200 bg-orange-50 text-orange-700'
                       }`}
                     >
                       {item.severity === 'bad' ? '!' : 'i'}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 truncate">
+                      <div className="text-sm font-semibold text-[#111827] truncate">
                         {item.title}
                       </div>
-                      <div className="text-xs text-slate-500 truncate">{item.subtitle}</div>
+                      <div className="text-xs text-slate-600 truncate">{item.subtitle}</div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => onReviewAttention(item)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors whitespace-nowrap"
+                    className="btn-tactile rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
                   >
                     Review
                   </button>
@@ -228,64 +228,64 @@ export function DashboardView({
           Performance · last {range} days
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="tactile-panel tactile-card-3d rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600">
                 <Clock className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Hours worked</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {perf.hours.toLocaleString('en-GB')} h
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">{perf.hoursSub}</div>
+            <div className="mt-2.5 text-xs text-slate-600">{perf.hoursSub}</div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="tactile-panel tactile-card-3d rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
                 <PoundSterling className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Payments received</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {formatGBP(perf.pay)}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs font-medium text-emerald-700">{perf.paySub}</div>
+            <div className="mt-2.5 text-xs font-semibold text-emerald-700">{perf.paySub}</div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="tactile-panel tactile-card-3d rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
                 <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Incidents</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {perf.inc}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">{perf.incSub}</div>
+            <div className="mt-2.5 text-xs text-slate-600">{perf.incSub}</div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="tactile-panel tactile-card-3d rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
                 <FileText className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Money owed to you</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {formatGBP(perf.owed)}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs font-medium text-red-600">{perf.owedSub}</div>
+            <div className="mt-2.5 text-xs font-semibold text-rose-700">{perf.owedSub}</div>
           </div>
         </div>
       </section>
@@ -300,22 +300,22 @@ export function DashboardView({
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-                <CalendarDays className="h-4 w-4 text-sky-600" aria-hidden="true" />
+          <div className="tactile-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#111827]">
+                <CalendarDays className="h-4 w-4 text-orange-600" aria-hidden="true" />
                 <span>Today&apos;s Roster</span>
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('roster')}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+                className="btn-tactile rounded-xl px-3 py-1.5 text-xs font-semibold"
               >
                 Open Roster
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-200/80">
               {todayShifts.map((shift) => {
                 const officer = shift.officerId ? officerMap.get(shift.officerId) : undefined;
                 return (
@@ -328,7 +328,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onSelectOfficer(officer.id)}
-                          className="text-sm font-semibold text-slate-900 hover:text-sky-700 hover:underline text-left truncate block"
+                          className="text-sm font-semibold text-[#111827] hover:text-orange-700 hover:underline text-left truncate block"
                         >
                           {officer.name}
                         </button>
@@ -336,19 +336,22 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onSelectShift(shift)}
-                          className="text-sm font-semibold text-red-700 hover:underline text-left truncate block"
+                          className="text-sm font-semibold text-rose-700 hover:underline text-left truncate block"
                         >
                           Open shift · Assign officer
                         </button>
                       )}
                       <div className="text-xs text-slate-500 truncate">
-                        {shift.site} · <span className="font-mono tabular-nums">{shift.startTime}–{shift.endTime}</span>
+                        {shift.site} ·{' '}
+                        <span className="font-mono tabular-nums">
+                          {shift.startTime}–{shift.endTime}
+                        </span>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => onSelectShift(shift)}
-                      className="shrink-0"
+                      className="shrink-0 min-h-[44px] inline-flex items-center"
                     >
                       <StatusBadge
                         label={shift.status}
@@ -367,16 +370,16 @@ export function DashboardView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
+          <div className="tactile-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#111827]">
                 <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
                 <span>Compliance Ending Soon</span>
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('staff')}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+                className="btn-tactile rounded-xl px-3 py-1.5 text-xs font-semibold"
               >
                 Staff Directory
               </button>
@@ -387,7 +390,7 @@ export function DashboardView({
                 No SIA licences or trainings expiring within 30 days.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-200/80">
                 {endingSoonItems.map((item) => (
                   <div
                     key={item.key}
@@ -397,7 +400,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onSelectOfficer(item.officerId)}
-                        className="text-sm font-semibold text-slate-900 hover:text-sky-700 hover:underline text-left truncate block"
+                        className="text-sm font-semibold text-[#111827] hover:text-orange-700 hover:underline text-left truncate block"
                       >
                         {item.title}
                       </button>
@@ -417,10 +420,10 @@ export function DashboardView({
 
       {/* Busiest Clients & Recent Incidents */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-              <Building2 className="h-4 w-4 text-sky-600" aria-hidden="true" />
+        <div className="tactile-panel rounded-2xl p-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#111827]">
+              <Building2 className="h-4 w-4 text-orange-600" aria-hidden="true" />
               <span>Busiest Clients · Last 30 Days</span>
             </h3>
           </div>
@@ -431,16 +434,16 @@ export function DashboardView({
                 <div key={c.id}>
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span>
-                      <strong className="font-semibold text-slate-900">{c.name}</strong>{' '}
-                      <span className="font-mono text-slate-400">{c.ref}</span>
+                      <strong className="font-semibold text-[#111827]">{c.name}</strong>{' '}
+                      <span className="font-mono text-slate-500">{c.ref}</span>
                     </span>
-                    <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                    <span className="font-mono font-semibold text-orange-700 tabular-nums">
                       {c.hours30d} h
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="tactile-well h-2.5 w-full rounded-full overflow-hidden p-0.5">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-600"
+                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -450,21 +453,21 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
-              <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />
+        <div className="tactile-panel rounded-2xl p-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#111827]">
+              <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
               <span>Recent Incidents</span>
             </h3>
             <button
               type="button"
               onClick={() => onNavigate('incident')}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+              className="btn-tactile rounded-xl px-3 py-1.5 text-xs font-semibold"
             >
               All Incidents
             </button>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-200/80">
             {incidents.slice(0, 4).map((inc) => {
               const reporter = officerMap.get(inc.reportedByOfficerId);
               return (
@@ -473,7 +476,7 @@ export function DashboardView({
                   className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="text-sm font-semibold text-[#111827] truncate">
                       {inc.type}
                     </div>
                     <div className="text-xs text-slate-500 truncate">
@@ -482,7 +485,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onSelectOfficer(reporter.id)}
-                          className="text-sky-700 hover:underline font-medium"
+                          className="text-orange-700 hover:underline font-medium"
                         >
                           {reporter.name}
                         </button>
@@ -523,44 +526,44 @@ export function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('staff')}
-            className="rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-sky-300 transition-colors"
+            className="tactile-panel tactile-card-3d min-h-[44px] rounded-2xl p-4 text-left"
           >
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Total Officers</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {officers.length}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">
-              Active: <strong className="text-slate-800">{activeOfficers}</strong> · Inactive:{' '}
-              <strong className="text-slate-800">{inactiveOfficers}</strong>
+            <div className="mt-2.5 text-xs text-slate-600">
+              Active: <strong className="text-[#111827]">{activeOfficers}</strong> · Inactive:{' '}
+              <strong className="text-[#111827]">{inactiveOfficers}</strong>
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('roster')}
-            className="rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-sky-300 transition-colors"
+            className="tactile-panel tactile-card-3d min-h-[44px] rounded-2xl p-4 text-left"
           >
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600">
                 <CalendarDays className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Roster Shifts</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {shifts.length}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">
+            <div className="mt-2.5 text-xs text-slate-600">
               Open cover needed:{' '}
-              <strong className={openShiftsCount > 0 ? 'text-red-600' : 'text-slate-800'}>
+              <strong className={openShiftsCount > 0 ? 'text-rose-700' : 'text-[#111827]'}>
                 {openShiftsCount}
               </strong>
             </div>
@@ -569,43 +572,44 @@ export function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('leave')}
-            className="rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-sky-300 transition-colors"
+            className="tactile-panel tactile-card-3d min-h-[44px] rounded-2xl p-4 text-left"
           >
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700">
                 <RotateCcw className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Active Leaves</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {leaves.length}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">
-              Today &amp; Tomorrow: <strong className="text-slate-800">{upcomingLeaves.length}</strong>
+            <div className="mt-2.5 text-xs text-slate-600">
+              Today &amp; Tomorrow:{' '}
+              <strong className="text-[#111827]">{upcomingLeaves.length}</strong>
             </div>
           </button>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="tactile-panel tactile-card-3d rounded-2xl p-4">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-red-50 text-red-700">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
                 <FileText className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">Contracts</div>
-                <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-[#111827] tabular-nums">
                   {contracts.length}
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 text-xs text-slate-500">
+            <div className="mt-2.5 text-xs text-slate-600">
               Expiring soon:{' '}
-              <strong className="text-slate-800">
+              <strong className="text-[#111827]">
                 {contracts.filter((c) => c.status === 'Expiring').length}
               </strong>{' '}
               · Running:{' '}
-              <strong className="text-slate-800">
+              <strong className="text-[#111827]">
                 {contracts.filter((c) => c.status === 'Running').length}
               </strong>
             </div>
@@ -616,15 +620,15 @@ export function DashboardView({
       {/* Bottom Operational Tables & Expense Chart */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-display text-sm font-bold text-slate-900">
+          <div className="tactile-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+              <h3 className="font-display text-sm font-bold text-[#111827]">
                 Today &amp; Tomorrow Leaves
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('leave')}
-                className="text-xs font-semibold text-sky-700 hover:underline"
+                className="min-h-[44px] inline-flex items-center px-2 text-xs font-semibold text-orange-700 hover:underline"
               >
                 Manage Leave
               </button>
@@ -639,7 +643,7 @@ export function DashboardView({
                     <th className="py-2.5">When</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200/80">
                   {upcomingLeaves.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-4 text-center text-slate-500">
@@ -652,12 +656,12 @@ export function DashboardView({
                       const isToday = lv.startDate <= TODAY_ISO && lv.endDate >= TODAY_ISO;
                       return (
                         <tr key={lv.id} className="hover:bg-slate-50">
-                          <td className="py-2.5 pr-3 font-semibold text-slate-900">
+                          <td className="py-2.5 pr-3 font-semibold text-[#111827]">
                             {off ? (
                               <button
                                 type="button"
                                 onClick={() => onSelectOfficer(off.id)}
-                                className="hover:text-sky-700 hover:underline"
+                                className="hover:text-orange-700 hover:underline"
                               >
                                 {off.name}
                               </button>
@@ -687,9 +691,9 @@ export function DashboardView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-display text-sm font-bold text-slate-900">
+          <div className="tactile-panel rounded-2xl p-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+              <h3 className="font-display text-sm font-bold text-[#111827]">
                 Contract Expiry Overview
               </h3>
             </div>
@@ -703,13 +707,13 @@ export function DashboardView({
                     <th className="py-2.5">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200/80">
                   {contracts.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 pr-3 font-mono font-semibold text-slate-800">
+                      <td className="py-2.5 pr-3 font-mono font-semibold text-[#111827]">
                         {c.contractNo}
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-700">{c.client}</td>
+                      <td className="py-2.5 pr-3 text-slate-600">{c.client}</td>
                       <td className="py-2.5 pr-3 tabular-nums text-slate-600">
                         {formatDateGB(c.endDate)}
                       </td>
@@ -727,10 +731,10 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="tactile-panel rounded-2xl p-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
             <div>
-              <h3 className="font-display text-sm font-bold text-slate-900">Analysis Report</h3>
+              <h3 className="font-display text-sm font-bold text-[#111827]">Analysis Report</h3>
               <p className="text-xs text-slate-500">Expense overview · 2026</p>
             </div>
             <span className="text-xs font-medium text-slate-500">Hover points for exact GBP</span>
@@ -742,13 +746,13 @@ export function DashboardView({
       </div>
 
       {/* Today Complaints */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="font-display text-sm font-bold text-slate-900">Today Complaints</h3>
+      <div className="tactile-panel rounded-2xl p-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
+          <h3 className="font-display text-sm font-bold text-[#111827]">Today Complaints</h3>
           <button
             type="button"
             onClick={() => onNavigate('complainant')}
-            className="text-xs font-semibold text-sky-700 hover:underline"
+            className="min-h-[44px] inline-flex items-center px-2 text-xs font-semibold text-orange-700 hover:underline"
           >
             View All
           </button>
@@ -764,22 +768,22 @@ export function DashboardView({
                 <th className="py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200/80">
               {complaints.map((cmp) => (
                 <tr key={cmp.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 pr-3 font-semibold text-slate-900">{cmp.title}</td>
+                  <td className="py-2.5 pr-3 font-semibold text-[#111827]">{cmp.title}</td>
                   <td className="py-2.5 pr-3 text-slate-600">{cmp.reportedBy}</td>
                   <td className="py-2.5 pr-3">
                     {cmp.againstOfficerId ? (
                       <button
                         type="button"
                         onClick={() => onSelectOfficer(cmp.againstOfficerId!)}
-                        className="font-medium text-sky-700 hover:underline"
+                        className="font-medium text-orange-700 hover:underline"
                       >
                         {cmp.againstName}
                       </button>
                     ) : (
-                      cmp.againstName
+                      <span className="text-slate-600">{cmp.againstName}</span>
                     )}
                   </td>
                   <td className="py-2.5 pr-3">

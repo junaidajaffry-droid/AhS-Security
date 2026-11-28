@@ -1,4 +1,6 @@
 import {
+  Check,
+  CheckCheck,
   Lock,
   Mic,
   Pause,
@@ -7,8 +9,6 @@ import {
   Square,
   Trash2,
   Video,
-  CheckCheck,
-  Check,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage, Officer, UserRole } from '../types/security';
@@ -18,6 +18,7 @@ import {
 } from '../utils/audioRecorder';
 import { getInitials } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
+import { TactileToggle } from './TactileToggle';
 
 interface CommunicationsPanelProps {
   officer: Officer;
@@ -75,7 +76,7 @@ function VoiceMessageBubble({
     totalDuration > 0 ? Math.min(100, (currentTime / totalDuration) * 100) : 0;
 
   return (
-    <div className="flex items-center gap-2.5 min-w-[200px] sm:min-w-[230px]">
+    <div className="flex items-center gap-3 min-w-[210px] sm:min-w-[240px]">
       {audioUrl && (
         <audio
           ref={audioRef}
@@ -97,35 +98,35 @@ function VoiceMessageBubble({
         onClick={togglePlay}
         disabled={!audioUrl}
         aria-label={playing ? 'Pause voice message' : 'Play voice message'}
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors ${
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition-all active:translate-y-[1px] ${
           isOwn
-            ? 'bg-white/20 text-white hover:bg-white/30'
-            : 'bg-sky-100 text-sky-700 hover:bg-sky-200'
+            ? 'border-white/40 bg-white/20 text-white hover:bg-white/30'
+            : 'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100'
         } disabled:opacity-50`}
       >
         {playing ? (
-          <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+          <Pause className="h-4 w-4" aria-hidden="true" />
         ) : (
-          <Play className="h-3.5 w-3.5 ml-0.5" aria-hidden="true" />
+          <Play className="h-4 w-4 ml-0.5" aria-hidden="true" />
         )}
       </button>
 
       <div className="flex-1 min-w-0">
         <div
-          className={`h-1.5 w-full overflow-hidden rounded-full ${
+          className={`h-2 w-full overflow-hidden rounded-full ${
             isOwn ? 'bg-white/25' : 'bg-slate-200'
           }`}
         >
           <div
             className={`h-full rounded-full transition-all ${
-              isOwn ? 'bg-white' : 'bg-sky-600'
+              isOwn ? 'bg-white' : 'bg-orange-500'
             }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
         <div
-          className={`mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums ${
-            isOwn ? 'text-sky-100' : 'text-slate-500'
+          className={`mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums ${
+            isOwn ? 'text-orange-50' : 'text-slate-500'
           }`}
         >
           <span>Voice Note</span>
@@ -152,7 +153,7 @@ export function CommunicationsPanel({
   const [draft, setDraft] = useState('');
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
-  const [audioLevels, setAudioLevels] = useState<number[]>([20, 35, 50, 30, 40, 25]);
+  const [audioLevels, setAudioLevels] = useState<number[]>([26, 48, 72, 42, 64, 34, 52]);
   const [micError, setMicError] = useState<string | null>(null);
   const [sendingVoice, setSendingVoice] = useState(false);
 
@@ -261,9 +262,10 @@ export function CommunicationsPanel({
         }
       };
 
-      // Live audio level meter
       try {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
           const ctx = new AudioCtx();
           audioCtxRef.current = ctx;
@@ -275,8 +277,8 @@ export function CommunicationsPanel({
 
           const tickLevels = () => {
             analyser.getByteFrequencyData(data);
-            const bars = [0, 2, 4, 6, 8, 10].map((idx) =>
-              Math.max(16, Math.min(100, Math.round(((data[idx] ?? 20) / 255) * 100)))
+            const bars = [0, 2, 4, 6, 8, 10, 12].map((idx) =>
+              Math.max(18, Math.min(100, Math.round(((data[idx] ?? 24) / 255) * 100)))
             );
             setAudioLevels(bars);
             analyserRafRef.current = requestAnimationFrame(tickLevels);
@@ -318,19 +320,23 @@ export function CommunicationsPanel({
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 bg-slate-50/70">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-100 text-xs font-bold text-sky-800">
+    <div className="tactile-panel flex flex-col rounded-2xl overflow-hidden">
+      {/* Frosted Daylight Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/75 px-4 py-3.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-[#111827] ${
+              officer.canCommunicate ? 'guard-ring-active' : 'guard-ring-idle'
+            }`}
+          >
             {viewerRole === 'admin' ? getInitials(officer.name) : 'AC'}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-sm font-bold text-slate-900 truncate">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-sm font-bold text-[#111827] truncate">
                 {viewerRole === 'admin'
                   ? `Comms · ${officer.name}`
-                  : 'Admin Control Dispatch'}
+                  : 'AHS Control Room Dispatch'}
               </h2>
               <StatusBadge
                 label={officer.canCommunicate ? 'Comms Enabled' : 'Comms Locked'}
@@ -345,21 +351,19 @@ export function CommunicationsPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {viewerRole === 'admin' && onToggleCanCommunicate && (
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300">
-              <input
-                type="checkbox"
-                checked={officer.canCommunicate}
-                onChange={(e) => onToggleCanCommunicate(officer.id, e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-              />
-              <span>Allow Communication (Chat, Voice &amp; Call)</span>
-            </label>
+            <TactileToggle
+              checked={officer.canCommunicate}
+              onChange={(next) => onToggleCanCommunicate(officer.id, next)}
+              label="Allow Communication"
+              compact
+              ariaLabel={`Allow Communication (Chat, Voice & Call) for ${officer.name}`}
+            />
           )}
           {viewerRole === 'admin' && onStartVideoCall && (
             <button
               type="button"
               onClick={() => onStartVideoCall(officer)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+              className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
             >
               <Video className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Video Call</span>
@@ -370,8 +374,8 @@ export function CommunicationsPanel({
 
       {/* Admin notice when locked */}
       {viewerRole === 'admin' && !officer.canCommunicate && (
-        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          <Lock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
           <span>
             Officer replies are currently locked. Toggle &ldquo;Allow Communication&rdquo; above to enable two-way chat &amp; voice notes.
           </span>
@@ -382,17 +386,17 @@ export function CommunicationsPanel({
       {officerLocked && (
         <div
           role="alert"
-          className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800"
+          className="flex items-center gap-2.5 border-b border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
         >
           <Lock className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
           <span>Communication is currently disabled by Admin.</span>
         </div>
       )}
 
-      {/* Message Thread */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4 min-h-[240px] max-h-[360px] bg-slate-50/40">
+      {/* Recessed Alabaster Message Stream Well */}
+      <div className="tactile-well mx-3 my-3 flex-1 space-y-3 overflow-y-auto rounded-2xl p-4 min-h-[250px] max-h-[380px]">
         {messages.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-400">
+          <div className="py-10 text-center text-xs text-slate-500">
             No messages yet. Send a dispatch update or voice note below.
           </div>
         ) : (
@@ -415,10 +419,10 @@ export function CommunicationsPanel({
                   <span className="font-mono tabular-nums">{timeLabel}</span>
                 </div>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-[0_8px_18px_-6px_rgba(15,23,42,0.12)] ${
                     isOwn
-                      ? 'bg-[#0a1628] text-white rounded-br-xs'
-                      : 'border border-slate-200 bg-white text-slate-800 rounded-bl-xs'
+                      ? 'border border-orange-600/80 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-br-xs'
+                      : 'border border-slate-200 bg-white text-[#111827] rounded-bl-xs'
                   }`}
                 >
                   {msg.type === 'voice' ? (
@@ -432,10 +436,10 @@ export function CommunicationsPanel({
                   )}
                 </div>
                 {isOwn && (
-                  <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-slate-400">
+                  <div className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500">
                     {isRead ? (
                       <>
-                        <CheckCheck className="h-3 w-3 text-sky-600" aria-hidden="true" />
+                        <CheckCheck className="h-3 w-3 text-orange-600" aria-hidden="true" />
                         <span>Read</span>
                       </>
                     ) : (
@@ -457,27 +461,27 @@ export function CommunicationsPanel({
       {micError && (
         <div
           role="alert"
-          className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800"
+          className="mx-3 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900"
         >
           {micError}
         </div>
       )}
 
-      {/* Composer / Voice Recorder */}
-      <div className="border-t border-slate-200 bg-white p-3">
+      {/* Composer / Live Voice Waveform */}
+      <div className="border-t border-slate-200/80 bg-white/70 p-3">
         {recording ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" />
-              <span className="font-mono text-xs font-bold text-rose-800 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.25)]">
+            <div className="flex items-center gap-3">
+              <span className="h-3 w-3 rounded-full bg-rose-500 animate-pulse" />
+              <span className="font-mono text-xs font-bold text-[#111827] tabular-nums">
                 {formatAudioDuration(recordSeconds)}
               </span>
-              <div className="flex items-center gap-1 h-5" aria-hidden="true">
+              <div className="flex items-center gap-1.5 h-6" aria-hidden="true">
                 {audioLevels.map((lvl, idx) => (
                   <span
                     key={idx}
-                    className="w-1 rounded-full bg-rose-500 transition-all duration-75"
-                    style={{ height: `${Math.max(20, lvl)}%` }}
+                    className="w-1.5 rounded-full bg-gradient-to-t from-orange-600 to-emerald-500 transition-all duration-75"
+                    style={{ height: `${Math.max(22, lvl)}%` }}
                   />
                 ))}
               </div>
@@ -488,16 +492,16 @@ export function CommunicationsPanel({
                 type="button"
                 onClick={cancelRecording}
                 aria-label="Cancel voice recording"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Trash2 className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
                 <span>Cancel</span>
               </button>
               <button
                 type="button"
                 onClick={stopAndSendRecording}
                 aria-label="Send voice note"
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 <Square className="h-3 w-3 fill-current" aria-hidden="true" />
                 <span>Send Voice</span>
@@ -517,7 +521,7 @@ export function CommunicationsPanel({
                   : 'Message officer or send a site update...'
               }
               aria-label="Message input"
-              className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="tactile-well min-h-[44px] flex-1 rounded-xl px-3.5 py-2 text-xs text-[#111827] placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
             />
             <button
               ref={micBtnRef}
@@ -526,7 +530,7 @@ export function CommunicationsPanel({
               disabled={officerLocked || sendingVoice}
               aria-label="Record voice message"
               title="Record voice note"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-tactile grid h-11 w-11 shrink-0 place-items-center rounded-xl text-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Mic className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -534,7 +538,7 @@ export function CommunicationsPanel({
               type="submit"
               disabled={officerLocked || sendingVoice || !draft.trim()}
               aria-label="Send text message"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0a1628] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-tactile-primary inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Send</span>

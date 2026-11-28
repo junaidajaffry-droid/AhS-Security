@@ -51,22 +51,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div
           role="alert"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md"
         >
-          <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-xl">
+          <div className="tactile-panel w-full max-w-md rounded-2xl p-6 text-[#111827]">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-base font-bold text-slate-900">
+                <h2 className="font-display text-base font-bold text-[#111827]">
                   Unable to open dialog
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
                   Something unexpected happened while loading this panel. You can close it and continue working.
                 </p>
                 {errorMessage && (
-                  <pre className="mt-2 max-h-28 overflow-auto rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 font-mono text-xs whitespace-pre-wrap break-words text-rose-800">
+                  <pre className="tactile-well mt-2 max-h-28 overflow-auto rounded-xl px-3 py-2 font-mono text-xs whitespace-pre-wrap break-words text-rose-700">
                     {errorMessage}
                   </pre>
                 )}
@@ -74,14 +74,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   <button
                     type="button"
                     onClick={this.handleReset}
-                    className="rounded-lg bg-[#0a1628] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1e293b]"
+                    className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
                   >
                     Close Panel
                   </button>
                   <button
                     type="button"
                     onClick={this.handleReload}
-                    className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="btn-tactile rounded-xl px-4 py-2 text-xs font-semibold"
                   >
                     Reload Page
                   </button>
@@ -95,23 +95,23 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     const containerClass =
       variant === 'app'
-        ? 'flex min-h-screen items-center justify-center bg-[#f1f5f9] p-6 text-[#0f172a]'
-        : 'flex min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-[#0f172a]';
+        ? 'flex min-h-screen items-center justify-center bg-[#F6F7F9] p-6 text-[#111827]'
+        : 'tactile-panel flex min-h-[360px] items-center justify-center rounded-2xl p-8 text-[#111827]';
 
     return (
       <div role="alert" className={containerClass}>
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+        <div className="tactile-panel w-full max-w-lg rounded-2xl p-6 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 font-display text-lg font-bold text-slate-900">
+          <h2 className="mt-4 font-display text-lg font-bold text-[#111827]">
             Something went wrong
           </h2>
           <p className="mt-1.5 text-sm text-slate-600">
             This view encountered a runtime error. Reload the page or return to the main dashboard to continue.
           </p>
           {errorMessage && (
-            <pre className="mt-3 max-h-36 overflow-auto rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-left font-mono text-xs whitespace-pre-wrap break-words text-rose-800">
+            <pre className="tactile-well mt-3 max-h-36 overflow-auto rounded-xl px-3.5 py-2.5 text-left font-mono text-xs whitespace-pre-wrap break-words text-rose-700">
               {errorMessage}
             </pre>
           )}
@@ -120,7 +120,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e293b]"
+                className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 {resetLabel}
               </button>
@@ -128,7 +128,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reload Application

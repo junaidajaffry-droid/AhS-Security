@@ -49,6 +49,12 @@ test('parseAppRoute resolves hash routes, query filters, and officer IDs', () =>
       section: 'officer-dashboard',
     }
   );
+  assert.deepEqual(
+    parseAppRoute({ hash: '#/communications', pathname: '/AhS-Security/' }),
+    {
+      section: 'communications',
+    }
+  );
 });
 
 test('parseAppRoute supports subpath pathnames and falls back safely on unknown routes', () => {
@@ -63,6 +69,7 @@ test('parseAppRoute supports subpath pathnames and falls back safely on unknown 
 test('buildAppHash builds deterministic hash URLs', () => {
   assert.equal(buildAppHash('dashboard'), '#/dashboard');
   assert.equal(buildAppHash('roster'), '#/roster');
+  assert.equal(buildAppHash('communications'), '#/communications');
   assert.equal(
     buildAppHash('roster', { site: 'Canary Wharf Tower' }),
     '#/roster?site=Canary+Wharf+Tower'

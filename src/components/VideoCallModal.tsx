@@ -117,7 +117,6 @@ export function VideoCallModal({
     };
   }, [call.id]);
 
-  // Officer applies incoming offer if it arrives after mount
   useEffect(() => {
     if (
       viewerRole === 'officer' &&
@@ -133,7 +132,6 @@ export function VideoCallModal({
     }
   }, [call.id, call.offerSdp, onPublishAnswer, viewerRole]);
 
-  // Admin applies incoming answer
   useEffect(() => {
     if (
       viewerRole === 'admin' &&
@@ -146,7 +144,6 @@ export function VideoCallModal({
     }
   }, [call.answerSdp, viewerRole]);
 
-  // Apply remote ICE candidates incrementally
   useEffect(() => {
     if (!peerRef.current) return;
     const slice = remoteCandidates.slice(appliedCandidateCountRef.current);
@@ -156,7 +153,6 @@ export function VideoCallModal({
     });
   }, [remoteCandidates]);
 
-  // Call timer while active
   useEffect(() => {
     if (call.status !== 'connected' && peerState !== 'connected') return;
     const id = window.setInterval(() => {
@@ -190,19 +186,21 @@ export function VideoCallModal({
 
   if (minimized) {
     return (
-      <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-2xl border border-slate-700 bg-[#0a1628] px-4 py-3 text-white shadow-2xl">
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-sky-600 text-xs font-bold">
+      <div className="tactile-panel fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 flex items-center gap-3 rounded-2xl px-4 py-3 text-[#111827]">
+        <div className="grid h-10 w-10 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white guard-ring-active">
           {getInitials(counterpartName)}
         </div>
         <div>
-          <div className="text-xs font-bold">{counterpartName}</div>
-          <div className="font-mono text-[11px] text-sky-300 tabular-nums">{statusText}</div>
+          <div className="text-xs font-bold text-[#111827]">{counterpartName}</div>
+          <div className="font-mono text-[11px] font-semibold text-orange-700 tabular-nums">
+            {statusText}
+          </div>
         </div>
         <button
           type="button"
           onClick={() => setMinimized(false)}
           aria-label="Expand video call"
-          className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+          className="btn-tactile grid h-11 w-11 place-items-center rounded-xl"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
@@ -210,7 +208,7 @@ export function VideoCallModal({
           type="button"
           onClick={() => onEndCall(call.id, 'ended')}
           aria-label="End video call"
-          className="rounded-lg bg-rose-600 p-1.5 text-white hover:bg-rose-700"
+          className="btn-tactile-rose grid h-11 w-11 place-items-center rounded-xl"
         >
           <PhoneOff className="h-4 w-4" />
         </button>
@@ -223,85 +221,91 @@ export function VideoCallModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Video call with ${counterpartName}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-800 bg-[#0a1628] text-white shadow-2xl">
+      <div className="tactile-panel w-full max-w-3xl overflow-hidden rounded-3xl text-[#111827]">
         {/* Call Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <div>
-              <h2 className="font-display text-sm font-bold">{counterpartName}</h2>
-              <p className="font-mono text-[11px] text-sky-300 tabular-nums">{statusText}</p>
+              <h2 className="font-display text-sm font-bold text-[#111827]">
+                {counterpartName}
+              </h2>
+              <p className="font-mono text-[11px] font-semibold text-orange-700 tabular-nums">
+                {statusText}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setMinimized(true)}
             aria-label="Minimize video call"
-            className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="btn-tactile grid h-11 w-11 place-items-center rounded-xl"
           >
             <Minimize2 className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Video Stage */}
-        <div className="relative aspect-video w-full bg-slate-900">
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className={`h-full w-full object-cover ${hasRemoteVideo ? 'block' : 'hidden'}`}
-          />
-
-          {!hasRemoteVideo && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-sky-600/20 border border-sky-400/40 font-display text-2xl font-extrabold text-sky-200">
-                {getInitials(counterpartName)}
-              </div>
-              <div>
-                <div className="text-base font-semibold">{counterpartName}</div>
-                <div className="mt-1 text-xs text-slate-400">{statusText}</div>
-              </div>
-            </div>
-          )}
-
-          {/* Local Picture-in-Picture */}
-          <div className="absolute bottom-4 right-4 h-28 w-44 overflow-hidden rounded-xl border border-slate-700 bg-slate-800 shadow-lg">
+        {/* Recessed Light-Framed Video Stage */}
+        <div className="p-3 bg-slate-50/70">
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-inner">
             <video
-              ref={localVideoRef}
+              ref={remoteVideoRef}
               autoPlay
-              muted
               playsInline
-              className={`h-full w-full object-cover ${camOff ? 'hidden' : 'block'}`}
+              className={`h-full w-full object-cover ${hasRemoteVideo ? 'block' : 'hidden'}`}
             />
-            {camOff && (
-              <div className="flex h-full w-full items-center justify-center text-[11px] text-slate-400">
-                Camera Off
+
+            {!hasRemoteVideo && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-gradient-to-b from-white to-slate-100">
+                <div className="grid h-20 w-20 place-items-center rounded-full bg-orange-50 border border-orange-200 font-display text-2xl font-extrabold text-orange-700 guard-ring-active">
+                  {getInitials(counterpartName)}
+                </div>
+                <div>
+                  <div className="font-display text-base font-bold text-[#111827]">
+                    {counterpartName}
+                  </div>
+                  <div className="mt-1 text-xs font-medium text-slate-600">{statusText}</div>
+                </div>
               </div>
             )}
-            <span className="absolute bottom-1.5 left-2 rounded bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              You
-            </span>
+
+            {/* Floating 3D Picture-in-Picture Self-View Frame */}
+            <div className="absolute bottom-4 right-4 h-28 w-44 overflow-hidden rounded-2xl border border-white bg-white/95 backdrop-blur-md shadow-[0_16px_32px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,1)]">
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className={`h-full w-full object-cover ${camOff ? 'hidden' : 'block'}`}
+              />
+              {camOff && (
+                <div className="flex h-full w-full items-center justify-center bg-slate-100 text-[11px] font-semibold text-slate-600">
+                  Camera Off
+                </div>
+              )}
+              <span className="absolute bottom-1.5 left-2 rounded-md border border-slate-200 bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-xs">
+                You
+              </span>
+            </div>
           </div>
         </div>
 
         {mediaWarning && (
-          <div className="border-t border-amber-500/30 bg-amber-500/10 px-5 py-2 text-xs text-amber-200">
+          <div className="mx-3 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
             {mediaWarning}
           </div>
         )}
 
         {/* Controls */}
-        <div className="flex items-center justify-center gap-3 border-t border-slate-800 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-200/80 bg-white/85 px-5 py-4">
           <button
             type="button"
             onClick={toggleMic}
             aria-label={micMuted ? 'Unmute microphone' : 'Mute microphone'}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
-              micMuted
-                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                : 'bg-slate-800 text-white hover:bg-slate-700'
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold ${
+              micMuted ? 'btn-tactile-primary' : 'btn-tactile'
             }`}
           >
             {micMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -312,10 +316,8 @@ export function VideoCallModal({
             type="button"
             onClick={toggleCamera}
             aria-label={camOff ? 'Turn camera on' : 'Turn camera off'}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
-              camOff
-                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                : 'bg-slate-800 text-white hover:bg-slate-700'
+            className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-semibold ${
+              camOff ? 'btn-tactile-primary' : 'btn-tactile'
             }`}
           >
             {camOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
@@ -326,7 +328,7 @@ export function VideoCallModal({
             type="button"
             onClick={() => onEndCall(call.id, 'ended')}
             aria-label="End call"
-            className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-rose-700 transition-colors"
+            className="btn-tactile-rose inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-semibold"
           >
             <PhoneOff className="h-4 w-4" />
             <span>End Call</span>

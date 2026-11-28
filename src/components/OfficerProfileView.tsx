@@ -36,8 +36,18 @@ import {
   getSiaStatus,
 } from '../utils/operations';
 import { StatusBadge } from './StatusBadge';
+import { TactileToggle } from './TactileToggle';
 
 type ProfileTab = 'overview' | 'schedule' | 'attendance' | 'history' | 'notes';
+
+const AHS_ACCREDITATIONS = [
+  'SIA Licensed',
+  'BS7858 Vetted',
+  'NASDU',
+  'SafeContractor',
+  'Constructionline Gold',
+  'ICO Registered',
+];
 
 interface OfficerProfileViewProps {
   officer: Officer;
@@ -126,12 +136,12 @@ export function OfficerProfileView({
   return (
     <div className="space-y-5">
       {/* Top Breadcrumb + Officer Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="tactile-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+            className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#111827]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Staff</span>
@@ -139,7 +149,7 @@ export function OfficerProfileView({
           <div className="text-xs text-slate-500">
             <span>Staff Management</span>
             <span className="mx-1.5">/</span>
-            <span className="font-semibold text-slate-900">{officer.name}</span>
+            <span className="font-semibold text-[#111827]">{officer.name}</span>
           </div>
         </div>
 
@@ -151,10 +161,10 @@ export function OfficerProfileView({
             id="switch-officer"
             value={officer.id}
             onChange={(e) => onSelectOfficer(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-sky-400 focus:outline-none"
+            className="tactile-well min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold text-[#111827] focus:border-orange-400 focus:outline-none"
           >
             {allOfficers.map((o) => (
-              <option key={o.id} value={o.id}>
+              <option key={o.id} value={o.id} className="bg-white text-[#111827]">
                 {o.name} ({o.employeeCode})
               </option>
             ))}
@@ -163,16 +173,20 @@ export function OfficerProfileView({
       </div>
 
       {/* Officer Identity Hero Panel */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
+      <div className="tactile-panel rounded-2xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-600 to-[#0a1628] font-display text-xl font-extrabold text-white">
+            <div
+              className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 font-display text-xl font-extrabold text-white shadow-[0_8px_20px_-4px_rgba(249,115,22,0.4)] ${
+                officer.status === 'Active' ? 'guard-ring-active' : 'guard-ring-idle'
+              }`}
+            >
               {getInitials(officer.name)}
             </div>
 
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-xl font-extrabold text-slate-900">
+                <h1 className="font-display text-xl font-extrabold text-[#111827]">
                   {officer.name}
                 </h1>
                 <StatusBadge
@@ -197,31 +211,31 @@ export function OfficerProfileView({
                 />
               </div>
 
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                <span className="font-mono font-semibold text-slate-700">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                <span className="font-mono font-bold text-orange-700">
                   {officer.employeeCode}
                 </span>
                 <span>·</span>
-                <span>{officer.role}</span>
+                <span className="font-medium text-slate-800">{officer.role}</span>
                 <span>·</span>
                 <span>Joined {formatDateGB(officer.joinedDate)}</span>
                 <span>·</span>
-                <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                <span className="font-mono font-bold text-emerald-700 tabular-nums">
                   {formatGBPExact(officer.payRate)}/hr
                 </span>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-700">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
                   <span>Primary post: {officer.primarySite}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-mono">
-                  <Phone className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <Phone className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <span>{officer.phone}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <Mail className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <span>{officer.email}</span>
                 </span>
               </div>
@@ -230,23 +244,20 @@ export function OfficerProfileView({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {onToggleCanCommunicate && (
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-sky-300">
-                <input
-                  type="checkbox"
-                  checked={officer.canCommunicate}
-                  onChange={(e) => onToggleCanCommunicate(officer.id, e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                />
-                <span>Allow Communication (Chat, Voice &amp; Call)</span>
-              </label>
+              <TactileToggle
+                checked={officer.canCommunicate}
+                onChange={(next) => onToggleCanCommunicate(officer.id, next)}
+                label="Allow Communication"
+                ariaLabel={`Allow Communication for ${officer.name}`}
+              />
             )}
             {onOpenChat && (
               <button
                 type="button"
                 onClick={() => onOpenChat(officer)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+                className="btn-tactile inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-[#111827]"
               >
-                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <MessageSquare className="h-3.5 w-3.5 text-orange-600" aria-hidden="true" />
                 <span>Message</span>
               </button>
             )}
@@ -254,7 +265,7 @@ export function OfficerProfileView({
               <button
                 type="button"
                 onClick={() => onStartVideoCall(officer)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100 transition-colors"
+                className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
               >
                 <Video className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Video Call</span>
@@ -263,7 +274,7 @@ export function OfficerProfileView({
             <button
               type="button"
               onClick={() => onEditProfile(officer)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+              className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#111827]"
             >
               <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Edit Profile</span>
@@ -271,7 +282,7 @@ export function OfficerProfileView({
             <button
               type="button"
               onClick={() => onAssignShift(officer.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+              className="btn-tactile-emerald inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Assign Shift</span>
@@ -280,37 +291,37 @@ export function OfficerProfileView({
         </div>
 
         {/* 4-Metric Strip */}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <div className="text-xs text-slate-500">Hours Worked (30d)</div>
-            <div className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 lg:grid-cols-4">
+          <div className="tactile-well rounded-xl px-4 py-3">
+            <div className="text-xs font-medium text-slate-500">Hours Worked (30d)</div>
+            <div className="mt-1 font-display text-xl font-extrabold text-[#111827] tabular-nums">
               {officer.hoursLast30Days} h
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <div className="text-xs text-slate-500">Scheduled This Week</div>
-            <div className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
+          <div className="tactile-well rounded-xl px-4 py-3">
+            <div className="text-xs font-medium text-slate-500">Scheduled This Week</div>
+            <div className="mt-1 font-display text-xl font-extrabold text-orange-700 tabular-nums">
               {weekStats.totalHours} h{' '}
               <span className="text-xs font-normal text-slate-500">
                 ({weekStats.shiftCount} shifts)
               </span>
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <div className="text-xs text-slate-500">Punctuality Rate</div>
+          <div className="tactile-well rounded-xl px-4 py-3">
+            <div className="text-xs font-medium text-slate-500">Punctuality Rate</div>
             <div className="mt-1 font-display text-xl font-extrabold text-emerald-700 tabular-nums">
               {officer.punctualityRate.toFixed(1)}%
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-            <div className="text-xs text-slate-500">SIA Licence Remaining</div>
+          <div className="tactile-well rounded-xl px-4 py-3">
+            <div className="text-xs font-medium text-slate-500">SIA Licence Remaining</div>
             <div
               className={`mt-1 font-display text-xl font-extrabold tabular-nums ${
                 siaStatus.state === 'Expired'
-                  ? 'text-red-600'
+                  ? 'text-rose-700'
                   : siaStatus.state === 'Expiring'
                     ? 'text-amber-700'
-                    : 'text-slate-900'
+                    : 'text-[#111827]'
               }`}
             >
               {siaStatus.daysRemaining < 0
@@ -322,16 +333,16 @@ export function OfficerProfileView({
       </div>
 
       {/* Tab Navigation */}
-      <div className="border-b border-slate-200 bg-white rounded-t-xl px-4 pt-2 flex flex-wrap gap-1">
+      <div className="tactile-panel rounded-2xl px-3 py-2 flex flex-wrap gap-1.5">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap ${
               tab === t.id
-                ? 'border-sky-600 text-sky-700'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
+                ? 'border border-orange-300 bg-orange-50 text-orange-950 shadow-[0_4px_10px_rgba(249,115,22,0.14)]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-[#111827]'
             }`}
           >
             {t.label}
@@ -344,64 +355,81 @@ export function OfficerProfileView({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* SIA & Vetting Panel */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="tactile-panel rounded-2xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-sky-600" aria-hidden="true" />
-                  <h2 className="font-display text-sm font-bold text-slate-900">
+                  <ShieldCheck className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                  <h2 className="font-display text-sm font-bold text-[#111827]">
                     SIA Licence &amp; Regulatory Vetting
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => onRenewSia(officer)}
-                  className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 transition-colors"
+                  className="btn-tactile-primary rounded-xl px-3.5 py-2 text-xs font-semibold"
                 >
                   Renew / Update SIA
                 </button>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
+              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 text-xs">
+                <div className="tactile-well rounded-xl p-3.5">
                   <div className="text-slate-500">16-Digit SIA Licence Number</div>
-                  <div className="mt-1 font-mono text-sm font-bold text-slate-900 tracking-wide">
+                  <div className="mt-1 font-mono text-sm font-bold text-[#111827] tracking-wide">
                     {officer.sia.licenceNumber}
                   </div>
                 </div>
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
+                <div className="tactile-well rounded-xl p-3.5">
                   <div className="text-slate-500">Licence Sector</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                  <div className="mt-1 text-sm font-semibold text-[#111827]">
                     {officer.sia.sector}
                   </div>
                 </div>
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
+                <div className="tactile-well rounded-xl p-3.5">
                   <div className="text-slate-500">Issue &amp; Expiry Dates</div>
-                  <div className="mt-1 font-medium text-slate-900 tabular-nums">
+                  <div className="mt-1 font-medium text-slate-800 tabular-nums">
                     {formatDateGB(officer.sia.issueDate)} → {formatDateGB(officer.sia.expiryDate)}
                   </div>
                 </div>
-                <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5">
+                <div className="tactile-well rounded-xl p-3.5">
                   <div className="text-slate-500">BS 7858 Vetting &amp; Right to Work</div>
-                  <div className="mt-1 font-semibold text-slate-900">
+                  <div className="mt-1 font-semibold text-slate-800">
                     {officer.vettingStatus} · {officer.rightToWork}
                   </div>
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-slate-200 pt-3.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  AHS Group Standards &amp; Accreditations
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {AHS_ACCREDITATIONS.map((badge) => (
+                    <span
+                      key={badge}
+                      className="inline-flex items-center gap-1 rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-800"
+                    >
+                      <CheckCircle2 className="h-3 w-3 text-orange-600" aria-hidden="true" />
+                      {badge}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
 
             {/* Certifications */}
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="tactile-panel rounded-2xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4 text-sky-600" aria-hidden="true" />
-                  <h2 className="font-display text-sm font-bold text-slate-900">
+                  <Award className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                  <h2 className="font-display text-sm font-bold text-[#111827]">
                     Training &amp; Certifications
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => onAddCertification(officer)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                  className="btn-tactile inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#111827]"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Certification</span>
@@ -423,12 +451,12 @@ export function OfficerProfileView({
                         <th className="py-2.5">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-200">
                       {officer.certifications.map((cert) => {
                         const st = getSiaStatus(cert.expiryDate, TODAY_ISO);
                         return (
-                          <tr key={cert.id}>
-                            <td className="py-2.5 pr-3 font-semibold text-slate-900">
+                          <tr key={cert.id} className="hover:bg-slate-50">
+                            <td className="py-2.5 pr-3 font-semibold text-[#111827]">
                               {cert.name}
                             </td>
                             <td className="py-2.5 pr-3 text-slate-600">{cert.issuer}</td>
@@ -465,30 +493,30 @@ export function OfficerProfileView({
 
           {/* Right Column: Emergency Contact & Uniform */}
           <div className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="font-display text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">
+            <div className="tactile-panel rounded-2xl p-5">
+              <h2 className="font-display text-sm font-bold text-[#111827] pb-3 border-b border-slate-200">
                 Emergency Contact
               </h2>
               <dl className="mt-3 space-y-2.5 text-xs">
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Contact Name</dt>
-                  <dd className="font-semibold text-slate-900">{officer.emergencyContact.name}</dd>
+                  <dd className="font-semibold text-[#111827]">{officer.emergencyContact.name}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Relationship</dt>
-                  <dd className="text-slate-800">{officer.emergencyContact.relation}</dd>
+                  <dd className="text-slate-700">{officer.emergencyContact.relation}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Phone</dt>
-                  <dd className="font-mono font-semibold text-slate-900">
+                  <dd className="font-mono font-bold text-orange-700">
                     {officer.emergencyContact.phone}
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="font-display text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">
+            <div className="tactile-panel rounded-2xl p-5">
+              <h2 className="font-display text-sm font-bold text-[#111827] pb-3 border-b border-slate-200">
                 Issued Equipment &amp; Uniform
               </h2>
               <ul className="mt-3 space-y-2 text-xs">
@@ -506,16 +534,17 @@ export function OfficerProfileView({
 
       {/* TAB 2: SCHEDULE & SHIFTS */}
       {tab === 'schedule' && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="tactile-panel rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
             <div>
-              <h2 className="font-display text-sm font-bold text-slate-900">
+              <h2 className="font-display text-sm font-bold text-[#111827]">
                 Assigned Roster Shifts
               </h2>
               <p className="text-xs text-slate-500">
-                This week: <strong className="tabular-nums">{weekStats.totalHours} h</strong> ·
+                This week:{' '}
+                <strong className="text-[#111827] tabular-nums">{weekStats.totalHours} h</strong> ·
                 Estimated gross pay:{' '}
-                <strong className="font-mono text-slate-900 tabular-nums">
+                <strong className="font-mono text-emerald-700 tabular-nums">
                   {formatGBPExact(weekStats.estimatedPay)}
                 </strong>
               </p>
@@ -523,7 +552,7 @@ export function OfficerProfileView({
             <button
               type="button"
               onClick={() => onAssignShift(officer.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0a1628] px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              className="btn-tactile-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Assign Shift to {officer.name.split(' ')[0]}</span>
@@ -548,20 +577,20 @@ export function OfficerProfileView({
                     <th className="py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {officerShifts.map((shift) => {
                     const hrs = calculateShiftHours(shift.startTime, shift.endTime);
                     return (
                       <tr key={shift.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 pr-3 font-medium text-slate-900 tabular-nums">
+                        <td className="py-2.5 pr-3 font-medium text-[#111827] tabular-nums">
                           {formatDateGB(shift.date)}
                         </td>
                         <td className="py-2.5 pr-3 font-semibold text-slate-800">{shift.site}</td>
-                        <td className="py-2.5 pr-3 text-slate-500">{shift.client}</td>
+                        <td className="py-2.5 pr-3 text-slate-600">{shift.client}</td>
                         <td className="py-2.5 pr-3 font-mono text-slate-700 tabular-nums">
                           {shift.startTime}–{shift.endTime} ({shift.shiftType})
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono font-semibold text-slate-800 tabular-nums">
+                        <td className="py-2.5 pr-3 text-right font-mono font-bold text-orange-700 tabular-nums">
                           {hrs} h
                         </td>
                         <td className="py-2.5 pr-3">
@@ -580,7 +609,7 @@ export function OfficerProfileView({
                           <button
                             type="button"
                             onClick={() => onSelectShift(shift)}
-                            className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                            className="btn-tactile rounded-xl px-3.5 py-2 font-semibold text-[#111827]"
                           >
                             Manage
                           </button>
@@ -597,10 +626,10 @@ export function OfficerProfileView({
 
       {/* TAB 3: ATTENDANCE LOG */}
       {tab === 'attendance' && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Clock className="h-4 w-4 text-sky-600" aria-hidden="true" />
-            <h2 className="font-display text-sm font-bold text-slate-900">
+        <div className="tactile-panel rounded-2xl p-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+            <Clock className="h-4 w-4 text-orange-600" aria-hidden="true" />
+            <h2 className="font-display text-sm font-bold text-[#111827]">
               Check-In &amp; Check-Out History
             </h2>
           </div>
@@ -621,17 +650,17 @@ export function OfficerProfileView({
                     <th className="py-2.5">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {officerAttendance.map((att) => (
-                    <tr key={att.id}>
-                      <td className="py-2.5 pr-3 tabular-nums font-medium text-slate-900">
+                    <tr key={att.id} className="hover:bg-slate-50">
+                      <td className="py-2.5 pr-3 tabular-nums font-medium text-[#111827]">
                         {formatDateGB(att.date)}
                       </td>
                       <td className="py-2.5 pr-3 text-slate-700">{att.site}</td>
-                      <td className="py-2.5 pr-3 font-mono text-slate-600 tabular-nums">
+                      <td className="py-2.5 pr-3 font-mono text-slate-500 tabular-nums">
                         {att.scheduledStart}–{att.scheduledEnd}
                       </td>
-                      <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900 tabular-nums">
+                      <td className="py-2.5 pr-3 font-mono font-bold text-emerald-700 tabular-nums">
                         {att.checkIn ?? '—'}
                       </td>
                       <td className="py-2.5 pr-3 font-mono text-slate-700 tabular-nums">
@@ -663,16 +692,16 @@ export function OfficerProfileView({
       {/* TAB 4: LEAVE & INCIDENTS */}
       {tab === 'history' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="tactile-panel rounded-2xl p-5">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <CalendarDays className="h-4 w-4 text-sky-600" aria-hidden="true" />
-                <h2 className="font-display text-sm font-bold text-slate-900">Leave History</h2>
+                <CalendarDays className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                <h2 className="font-display text-sm font-bold text-[#111827]">Leave History</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onLogLeave(officer.id)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-700"
+                className="btn-tactile inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#111827]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Log Leave</span>
@@ -683,11 +712,11 @@ export function OfficerProfileView({
                 No leave records for this officer.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 text-xs">
+              <div className="divide-y divide-slate-200 text-xs">
                 {officerLeaves.map((lv) => (
                   <div key={lv.id} className="flex items-center justify-between py-2.5">
                     <div>
-                      <div className="font-semibold text-slate-900">
+                      <div className="font-semibold text-[#111827]">
                         {lv.type} · {lv.reason ?? 'Scheduled absence'}
                       </div>
                       <div className="text-slate-500 tabular-nums">
@@ -704,8 +733,8 @@ export function OfficerProfileView({
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="font-display text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="tactile-panel rounded-2xl p-5">
+            <h2 className="font-display text-sm font-bold text-[#111827] pb-3 border-b border-slate-200">
               Incidents Reported &amp; Complaints
             </h2>
             {officerIncidents.length === 0 && officerComplaints.length === 0 ? (
@@ -713,11 +742,11 @@ export function OfficerProfileView({
                 No incidents or complaints linked to this officer.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 text-xs">
+              <div className="divide-y divide-slate-200 text-xs">
                 {officerIncidents.map((inc) => (
                   <div key={inc.id} className="py-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-[#111827]">
                         {inc.ref} · {inc.type}
                       </span>
                       <StatusBadge
@@ -731,7 +760,7 @@ export function OfficerProfileView({
                 {officerComplaints.map((cmp) => (
                   <div key={cmp.id} className="py-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-[#111827]">
                         Complaint: {cmp.title}
                       </span>
                       <StatusBadge
@@ -753,34 +782,52 @@ export function OfficerProfileView({
       {/* TAB 5: VETTING & NOTES */}
       {tab === 'notes' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <FileCheck2 className="h-4 w-4 text-sky-600" aria-hidden="true" />
-              <h2 className="font-display text-sm font-bold text-slate-900">
-                Compliance Checklist
-              </h2>
+          <div className="tactile-panel rounded-2xl p-5 space-y-4">
+            <div>
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-200">
+                <FileCheck2 className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                <h2 className="font-display text-sm font-bold text-[#111827]">
+                  Compliance Checklist
+                </h2>
+              </div>
+              <ul className="mt-3 space-y-2.5 text-xs">
+                <li className="flex items-center justify-between">
+                  <span className="text-slate-700">BS 7858 5-Year Screening</span>
+                  <StatusBadge
+                    label={officer.vettingStatus}
+                    tone={officer.vettingStatus === 'BS 7858 Cleared' ? 'ok' : 'warn'}
+                  />
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-slate-700">Right to Work Check</span>
+                  <StatusBadge label={officer.rightToWork} tone="ok" />
+                </li>
+                <li className="flex items-center justify-between">
+                  <span className="text-slate-700">Signed Guard Handbook</span>
+                  <StatusBadge label="Signed" tone="ok" />
+                </li>
+              </ul>
             </div>
-            <ul className="mt-3 space-y-2.5 text-xs">
-              <li className="flex items-center justify-between">
-                <span className="text-slate-600">BS 7858 5-Year Screening</span>
-                <StatusBadge
-                  label={officer.vettingStatus}
-                  tone={officer.vettingStatus === 'BS 7858 Cleared' ? 'ok' : 'warn'}
-                />
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-slate-600">Right to Work Check</span>
-                <StatusBadge label={officer.rightToWork} tone="ok" />
-              </li>
-              <li className="flex items-center justify-between">
-                <span className="text-slate-600">Signed Guard Handbook</span>
-                <StatusBadge label="Signed" tone="ok" />
-              </li>
-            </ul>
+
+            <div className="border-t border-slate-200 pt-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                AHS Group Accreditations
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {AHS_ACCREDITATIONS.map((badge) => (
+                  <span
+                    key={badge}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="font-display text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">
+          <div className="lg:col-span-2 tactile-panel rounded-2xl p-5">
+            <h2 className="font-display text-sm font-bold text-[#111827] pb-3 border-b border-slate-200">
               Operational &amp; HR Notes
             </h2>
 
@@ -789,12 +836,20 @@ export function OfficerProfileView({
                 value={noteCategory}
                 onChange={(e) => setNoteCategory(e.target.value as OperationalNote['category'])}
                 aria-label="Note category"
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-sky-500 focus:outline-none"
+                className="tactile-well min-h-[44px] rounded-xl px-3 py-2 text-xs font-medium text-[#111827] focus:border-orange-400 focus:outline-none"
               >
-                <option value="General">General</option>
-                <option value="Performance">Performance</option>
-                <option value="Compliance">Compliance</option>
-                <option value="Uniform">Uniform</option>
+                <option value="General" className="bg-white text-[#111827]">
+                  General
+                </option>
+                <option value="Performance" className="bg-white text-[#111827]">
+                  Performance
+                </option>
+                <option value="Compliance" className="bg-white text-[#111827]">
+                  Compliance
+                </option>
+                <option value="Uniform" className="bg-white text-[#111827]">
+                  Uniform
+                </option>
               </select>
               <input
                 type="text"
@@ -802,17 +857,17 @@ export function OfficerProfileView({
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Add operational or compliance note..."
                 aria-label="Operational note text"
-                className="flex-1 min-w-[200px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none"
+                className="tactile-well flex-1 min-w-[200px] min-h-[44px] rounded-xl px-3 py-2 text-xs text-[#111827] placeholder:text-slate-400 focus:border-orange-400 focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#0a1628] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="btn-tactile-primary rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 Add Note
               </button>
             </form>
 
-            <div className="mt-4 divide-y divide-slate-100">
+            <div className="mt-4 divide-y divide-slate-200">
               {officer.notes.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">
                   No operational notes recorded yet.
@@ -821,7 +876,7 @@ export function OfficerProfileView({
                 officer.notes.map((note) => (
                   <div key={note.id} className="py-3 text-xs">
                     <div className="flex items-center justify-between text-slate-500">
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-semibold text-[#111827]">
                         {note.category} · {note.author}
                       </span>
                       <span className="tabular-nums">{formatDateGB(note.createdAt)}</span>
