@@ -1320,6 +1320,7 @@ export default function App() {
         }}
         onSwitchRole={handleSwitchRole}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        onToggleCollapse={handleToggleSidebar}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

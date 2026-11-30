@@ -4,21 +4,38 @@ import {
   ChevronDown,
   Clock,
   FileWarning,
+  Folder,
   LayoutDashboard,
   MapPin,
   MessageSquare,
   MessageSquareWarning,
+  PanelLeft,
   PhoneCall,
   PlusSquare,
+  Search,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { NavSection, UserRole } from '../types/security';
-import { resolveAssetPath } from '../utils/routing';
+
+/*
+ * Navy sidebar palette (sampled from the client reference, public/screenshot/sidebar.png):
+ *   surface      #203255   active / hover  #2F416B   borders / dividers  #4D5A7C
+ *   text         #BBC4D7   active text     #F7F7F7   muted icon          #8B97B0
+ *   placeholder  #768095   accent          #5160EA   group badge         #5C2D9B
+ * Top-level icons each carry their own colour, like the reference.
+ */
+const ICON_COLORS = {
+  blue: '#5774F7',
+  pink: '#E63071',
+  purple: '#9C44E2',
+  orange: '#E98909',
+  gold: '#DFB30F',
+} as const;
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -31,6 +48,7 @@ interface SidebarProps {
   onNavigate: (section: NavSection) => void;
   onSwitchRole: (role: UserRole) => void;
   onCloseMobile: () => void;
+  onToggleCollapse?: () => void;
 }
 
 interface NavItemConfig {
@@ -38,9 +56,39 @@ interface NavItemConfig {
   label: string;
   shortLabel: string;
   icon: typeof LayoutDashboard;
+  iconColor?: string;
   badge?: number;
   badgeTone?: 'rose' | 'orange';
 }
+
+function BrandEmblem({ className }: { className?: string }) {
+  const gradientId = `ahs-emblem-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <svg viewBox="4 6 52 52" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FB923C" />
+          <stop offset="50%" stopColor="#F97316" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="6" width="52" height="52" rx="12" fill={`url(#${gradientId})`} />
+      <path
+        d="M30 14L44 20.5V31.2C44 39.8 38.1 46.8 30 49.5C21.9 46.8 16 39.8 16 31.2V20.5L30 14Z"
+        fill="#111827"
+        fillOpacity="0.18"
+      />
+      <path
+        d="M21.5 41L28.2 21H32L38.7 41H34.4L33 36.4H27.1L25.7 41H21.5ZM28.2 32.8H32L30.1 26.2L28.2 32.8Z"
+        fill="#FFFFFF"
+      />
+      <circle cx="44" cy="18" r="3.2" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5774F7] focus-visible:ring-offset-0';
 
 export function Sidebar({
   activeSection,
@@ -53,9 +101,10 @@ export function Sidebar({
   onNavigate,
   onSwitchRole,
   onCloseMobile,
+  onToggleCollapse,
 }: SidebarProps) {
-  const [opsExpanded, setOpsExpanded] = useState(false);
-  const [logoError, setLogoError] = useState(false);
+  const [opsExpanded, setOpsExpanded] = useState(true);
+  const [query, setQuery] = useState('');
 
   const primaryTabs: NavItemConfig[] =
     viewerRole === 'officer'
@@ -65,6 +114,7 @@ export function Sidebar({
             label: 'Officer Portal',
             shortLabel: 'Officer',
             icon: ShieldCheck,
+            iconColor: ICON_COLORS.gold,
           },
         ]
       : [
@@ -73,6 +123,7 @@ export function Sidebar({
             label: 'Live Map',
             shortLabel: 'Map',
             icon: MapPin,
+            iconColor: ICON_COLORS.blue,
             badge: liveAlertCount > 0 ? liveAlertCount : undefined,
             badgeTone: 'rose',
           },
@@ -81,6 +132,7 @@ export function Sidebar({
             label: 'Roster & Shifts',
             shortLabel: 'Roster',
             icon: CalendarDays,
+            iconColor: ICON_COLORS.pink,
             badge: openShiftCount > 0 ? openShiftCount : undefined,
             badgeTone: 'rose',
           },
@@ -89,12 +141,14 @@ export function Sidebar({
             label: 'Staff Directory',
             shortLabel: 'Staff',
             icon: Users,
+            iconColor: ICON_COLORS.purple,
           },
           {
             id: 'communications',
             label: 'Communications',
             shortLabel: 'Comms',
             icon: MessageSquare,
+            iconColor: ICON_COLORS.orange,
             badge: unreadMessageCount > 0 ? unreadMessageCount : undefined,
             badgeTone: 'orange',
           },
@@ -103,6 +157,7 @@ export function Sidebar({
             label: 'Officer Portal',
             shortLabel: 'Officer',
             icon: ShieldCheck,
+            iconColor: ICON_COLORS.gold,
           },
         ];
 
@@ -133,9 +188,40 @@ export function Sidebar({
     onCloseMobile();
   };
 
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleOpsItems = normalizedQuery
+    ? secondaryOpsItems.filter((item) => item.label.toLowerCase().includes(normalizedQuery))
+    : secondaryOpsItems;
   const isSecondaryActive = secondaryOpsItems.some((item) => isNavActive(item.id));
+  const opsGroupOpen = opsExpanded || isSecondaryActive || normalizedQuery.length > 0;
 
-  const renderDockButton = (item: NavItemConfig) => {
+  const renderBadge = (item: NavItemConfig) =>
+    item.badge === undefined ? null : collapsed ? (
+      <span
+        className={`absolute right-2.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-[#203255] ${
+          item.badgeTone === 'orange' ? 'bg-[#E98909]' : 'bg-[#E63071]'
+        }`}
+        aria-hidden="true"
+      />
+    ) : (
+      <span
+        className={`ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-semibold leading-[18px] text-white tabular-nums ${
+          item.badgeTone === 'orange' ? 'bg-[#E98909]' : 'bg-[#E63071]'
+        }`}
+      >
+        {item.badge}
+      </span>
+    );
+
+  const navItemClass = (active: boolean) =>
+    `group relative flex w-full items-center gap-3 rounded-md text-left text-[15px] transition-colors whitespace-nowrap ${focusRing} ${
+      active
+        ? 'bg-[#2F416B] font-semibold text-[#F7F7F7]'
+        : 'font-medium text-[#BBC4D7] hover:bg-[#2F416B]/60 hover:text-[#F7F7F7]'
+    }`;
+
+  /* Top-level item: coloured outline icon (Home / Reports / Analytics style). */
+  const renderPrimaryItem = (item: NavItemConfig) => {
     const Icon = item.icon;
     const active = isNavActive(item.id);
     return (
@@ -145,40 +231,51 @@ export function Sidebar({
         onClick={() => handleSelectNav(item.id)}
         aria-current={active ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
-        className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-all whitespace-nowrap active:translate-y-[1px] ${
-          active
-            ? 'border border-orange-200 bg-gradient-to-b from-orange-50 to-orange-100/70 text-orange-950 font-semibold shadow-[0_6px_16px_-6px_rgba(249,115,22,0.28),inset_0_1px_0_rgba(255,255,255,0.95)]'
-            : 'border border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-[#111827]'
-        } ${collapsed ? 'justify-center px-2' : ''}`}
+        className={`${navItemClass(active)} h-9 ${collapsed ? 'justify-center' : 'px-2.5'}`}
       >
         <Icon
-          className={`h-4 w-4 shrink-0 ${
-            active ? 'text-orange-600' : 'text-slate-400 group-hover:text-orange-600'
-          }`}
+          className="h-[18px] w-[18px] shrink-0"
+          strokeWidth={1.75}
+          style={{ color: item.iconColor }}
           aria-hidden="true"
         />
         {!collapsed && <span className="truncate">{item.label}</span>}
-        {!collapsed && item.badge !== undefined && (
-          <span
-            className={`ml-auto rounded-lg border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
-              item.badgeTone === 'orange'
-                ? 'border-orange-200 bg-orange-50 text-orange-800'
-                : 'border-rose-200 bg-rose-50 text-rose-700'
-            }`}
-          >
-            {item.badge}
-          </span>
-        )}
+        {renderBadge(item)}
+      </button>
+    );
+  };
+
+  /* Nested item: muted outline icon, indented under its group (Leads / Contacts style). */
+  const renderSubItem = (item: NavItemConfig) => {
+    const Icon = item.icon;
+    const active = isNavActive(item.id);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleSelectNav(item.id)}
+        aria-current={active ? 'page' : undefined}
+        title={collapsed ? item.label : undefined}
+        className={`${navItemClass(active)} h-8 ${collapsed ? 'justify-center' : 'pl-10 pr-2.5'}`}
+      >
+        <Icon
+          className={`h-[18px] w-[18px] shrink-0 ${
+            active ? 'text-[#F7F7F7]' : 'text-[#8B97B0] group-hover:text-[#BBC4D7]'
+          }`}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        {!collapsed && <span className="truncate">{item.label}</span>}
       </button>
     );
   };
 
   const sidebarBody = (
-    <div className="tactile-panel flex h-full flex-col rounded-none lg:rounded-2xl px-3 py-4">
-      {/* Official AHS Group Brand Lockup */}
+    <div className="flex h-full flex-col bg-[#203255] text-[#BBC4D7]">
+      {/* Brand row */}
       <div
-        className={`flex items-center pb-3.5 px-1 border-b border-slate-200/80 ${
-          collapsed ? 'justify-center' : 'justify-between'
+        className={`flex h-[52px] shrink-0 items-center px-2.5 ${
+          collapsed ? 'justify-center' : 'justify-between gap-2'
         }`}
       >
         <button
@@ -187,98 +284,127 @@ export function Sidebar({
             onNavigate(viewerRole === 'officer' ? 'officer-dashboard' : 'live-map');
             onCloseMobile();
           }}
-          className="flex min-h-[44px] items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xl"
+          aria-label="AHS Group — Security Operations home"
+          className={`flex min-w-0 items-center gap-2.5 rounded-md px-1 py-1 text-left ${focusRing}`}
         >
-          {collapsed ? (
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-orange-600 bg-gradient-to-br from-orange-400 to-orange-600 font-display text-sm font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(234,88,12,0.45),inset_0_1px_0_rgba(255,255,255,0.4)]">
-              A
-            </div>
-          ) : !logoError ? (
-            <img
-              src={resolveAssetPath('ahs-group-logo.svg')}
-              alt="AHS Group — Security Operations"
-              onError={() => setLogoError(true)}
-              className="h-11 w-auto max-w-[198px] object-contain"
-            />
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-orange-600 bg-gradient-to-br from-orange-400 to-orange-600 font-display text-sm font-extrabold text-white">
-                A
-              </div>
-              <div>
-                <div className="font-display text-base font-extrabold tracking-tight text-[#111827] whitespace-nowrap">
-                  AHS <span className="text-orange-600">GROUP</span>
-                </div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                  Security Operations
-                </div>
-              </div>
-            </div>
+          <BrandEmblem className="h-[30px] w-[30px] shrink-0" />
+          {!collapsed && (
+            <span className="truncate font-display text-[17px] font-semibold tracking-tight text-[#F7F7F7]">
+              AHS Group
+            </span>
           )}
         </button>
+
+        {!collapsed && onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            className={`hidden lg:grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#BBC4D7] transition-colors hover:bg-[#2F416B]/60 hover:text-[#F7F7F7] ${focusRing}`}
+          >
+            <PanelLeft className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
 
         {mobileOpen && (
           <button
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation menu"
-            className="lg:hidden btn-tactile grid h-11 w-11 place-items-center rounded-xl text-slate-700"
+            className={`lg:hidden grid h-10 w-10 shrink-0 place-items-center rounded-md text-[#BBC4D7] transition-colors hover:bg-[#2F416B]/60 hover:text-[#F7F7F7] ${focusRing}`}
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* Primary 5-Tab 3D Dock */}
-      <nav aria-label="Primary navigation" className="mt-4 flex-1 overflow-y-auto space-y-4">
-        <div>
-          {!collapsed && (
-            <div className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {viewerRole === 'officer' ? 'Field Terminal' : 'Control Dock'}
-            </div>
-          )}
-          <div className="space-y-1.5">{primaryTabs.map(renderDockButton)}</div>
-        </div>
+      <nav
+        aria-label="Primary navigation"
+        className="flex-1 overflow-y-auto overflow-x-hidden pb-3 [scrollbar-color:#4D5A7C_transparent] [scrollbar-width:thin]"
+      >
+        <div className="space-y-0.5 px-2.5 pt-1">{primaryTabs.map(renderPrimaryItem)}</div>
 
         {viewerRole === 'admin' && (
-          <div className="border-t border-slate-200/80 pt-3">
-            {!collapsed ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setOpsExpanded((prev) => !prev)}
-                  aria-expanded={opsExpanded || isSecondaryActive}
-                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100/80 hover:text-[#111827] transition-colors"
+          <>
+            <div className="my-3 border-t border-[#4D5A7C]" />
+
+            <div className="px-2.5">
+              {/* Workspace header */}
+              <div className={`flex items-center gap-2 pb-2.5 ${collapsed ? 'justify-center' : 'px-0.5'}`}>
+                <span
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[#5C2D9B] text-[10px] font-extrabold tracking-tight text-white"
+                  title={collapsed ? 'Operations' : undefined}
+                  aria-hidden={collapsed ? undefined : 'true'}
                 >
-                  <span className="flex items-center gap-2">
-                    <LayoutDashboard className="h-4 w-4 text-orange-600" aria-hidden="true" />
-                    <span>Overview &amp; Logs</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform ${
-                      opsExpanded || isSecondaryActive ? 'rotate-180' : ''
-                    }`}
+                  OP
+                </span>
+                {!collapsed && (
+                  <span className="truncate text-[16px] font-semibold text-[#BBC4D7]">Operations</span>
+                )}
+              </div>
+
+              {!collapsed && (
+                <label className="relative mb-3 block">
+                  <span className="sr-only">Search modules</span>
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#768095]"
+                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                </button>
-                {(opsExpanded || isSecondaryActive) && (
-                  <div className="mt-1 space-y-1 pl-1">
-                    {secondaryOpsItems.map(renderDockButton)}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-1">
-                {renderDockButton(secondaryOpsItems[0])}
-              </div>
-            )}
-          </div>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search"
+                    className="h-[30px] w-full rounded-md border border-[#4D5A7C] bg-transparent pl-8 pr-2.5 text-[14px] text-[#F7F7F7] placeholder:text-[#768095] transition-colors focus:border-[#5160EA] focus:outline-none"
+                  />
+                </label>
+              )}
+
+              {!collapsed ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setOpsExpanded((prev) => !prev)}
+                    aria-expanded={opsGroupOpen}
+                    className={`flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-left text-[15px] font-medium text-[#BBC4D7] transition-colors hover:bg-[#2F416B]/60 hover:text-[#F7F7F7] ${focusRing}`}
+                  >
+                    <Folder
+                      className="h-[18px] w-[18px] shrink-0 text-[#5160EA]"
+                      fill="currentColor"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">Overview &amp; Logs</span>
+                    <ChevronDown
+                      className={`ml-auto h-4 w-4 shrink-0 text-[#BBC4D7] transition-transform ${
+                        opsGroupOpen ? 'rotate-180' : ''
+                      }`}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {opsGroupOpen && (
+                    <div className="mt-0.5 space-y-0.5">
+                      {visibleOpsItems.map(renderSubItem)}
+                      {visibleOpsItems.length === 0 && (
+                        <p className="py-1.5 pl-10 pr-2.5 text-[13px] text-[#768095]">No matching modules</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-0.5">{secondaryOpsItems.map(renderSubItem)}</div>
+              )}
+            </div>
+          </>
         )}
       </nav>
 
-      {/* Open Shifts & 24/7 Control Room Footer */}
+      {/* Open shifts & 24/7 control room */}
       {!collapsed && (
-        <div className="mt-4 border-t border-slate-200/80 pt-3 space-y-2.5">
+        <div className="shrink-0 space-y-2 border-t border-[#4D5A7C] px-2.5 pb-3 pt-2.5">
           {viewerRole === 'admin' && (
             <button
               type="button"
@@ -286,29 +412,35 @@ export function Sidebar({
                 onNavigate('roster');
                 onCloseMobile();
               }}
-              className="btn-tactile flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs"
+              className={`flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-left text-[15px] font-medium text-[#BBC4D7] transition-colors hover:bg-[#2F416B]/60 hover:text-[#F7F7F7] ${focusRing}`}
             >
-              <span className="flex items-center gap-2 font-semibold text-[#111827]">
-                <FileWarning className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                <span>Open shifts</span>
-              </span>
-              <span className="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 font-mono font-bold text-rose-700 tabular-nums">
+              <FileWarning
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                style={{ color: ICON_COLORS.orange }}
+                aria-hidden="true"
+              />
+              <span className="truncate">Open shifts</span>
+              <span className="ml-auto min-w-[20px] rounded-full bg-[#E63071] px-1.5 py-px text-center text-[11px] font-semibold leading-[18px] text-white tabular-nums">
                 {openShiftCount}
               </span>
             </button>
           )}
 
-          <div className="tactile-well rounded-xl px-3 py-2.5 text-[11px] text-slate-600">
-            <div className="flex items-center gap-1.5 font-semibold text-[#111827]">
-              <PhoneCall className="h-3.5 w-3.5 text-orange-600 shrink-0" aria-hidden="true" />
+          <div className="rounded-md border border-[#4D5A7C] bg-[#2F416B]/40 px-3 py-2.5 text-[11px]">
+            <div className="flex items-center gap-1.5 font-semibold text-[#F7F7F7]">
+              <PhoneCall
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                style={{ color: ICON_COLORS.orange }}
+                aria-hidden="true"
+              />
               <span>24/7 UK Control Room</span>
             </div>
-            <div className="mt-0.5 font-mono font-semibold text-orange-700 tabular-nums">
+            <div className="mt-0.5 font-mono text-[12px] font-semibold text-[#F7F7F7] tabular-nums">
               +44 7450 230 344
             </div>
-            <div className="mt-0.5 text-[10px] text-slate-500">
-              Brentwood, Essex · SIA &amp; BS7858
-            </div>
+            <div className="mt-0.5 text-[10px] text-[#8B97B0]">Brentwood, Essex · SIA &amp; BS7858</div>
           </div>
         </div>
       )}
@@ -317,34 +449,32 @@ export function Sidebar({
 
   return (
     <>
-      {/* Desktop Floating Light-Glass 3D Dock Sidebar */}
+      {/* Desktop navy sidebar, flush full-height */}
       <aside
-        className={`hidden lg:block sticky top-3 h-[calc(100vh-1.5rem)] my-3 ml-3 shrink-0 transition-all duration-200 ${
-          collapsed ? 'w-[78px]' : 'w-[264px]'
+        className={`hidden lg:block sticky top-0 h-screen shrink-0 transition-[width] duration-200 ${
+          collapsed ? 'w-[68px]' : 'w-[240px]'
         }`}
       >
         {sidebarBody}
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Mobile slide-over drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-[280px] max-w-[86vw] h-full">
-            {sidebarBody}
-          </div>
+          <div className="relative z-10 h-full w-[260px] max-w-[86vw] shadow-2xl">{sidebarBody}</div>
         </div>
       )}
 
-      {/* Mobile Bottom Floating Light-Glass 3D Thumb Dock (compact <= 64px height) */}
+      {/* Mobile bottom quick dock */}
       {viewerRole === 'admin' && (
         <nav
           aria-label="Mobile quick dock"
-          className="fixed bottom-2 left-2 right-2 z-40 lg:hidden tactile-panel rounded-2xl px-1.5 py-1.5"
+          className="fixed bottom-2 left-2 right-2 z-40 rounded-xl border border-[#4D5A7C] bg-[#203255] px-1.5 py-1.5 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.55)] lg:hidden"
         >
           <div className="grid grid-cols-5 gap-1">
             {primaryTabs.map((item) => {
@@ -356,19 +486,23 @@ export function Sidebar({
                   type="button"
                   onClick={() => handleSelectNav(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-xl px-1 py-1 text-[10px] font-semibold transition-all active:translate-y-[1px] ${
-                    active
-                      ? 'border border-orange-200 bg-orange-50 text-orange-900 shadow-[0_4px_12px_-4px_rgba(249,115,22,0.3)]'
-                      : 'text-slate-500 hover:text-[#111827]'
+                  className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-md px-1 py-1 text-[10px] font-semibold transition-colors ${focusRing} ${
+                    active ? 'bg-[#2F416B] text-[#F7F7F7]' : 'text-[#BBC4D7] hover:text-[#F7F7F7]'
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 ${active ? 'text-orange-600' : 'text-slate-500'}`}
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={1.75}
+                    style={{ color: item.iconColor }}
                     aria-hidden="true"
                   />
-                  <span className="mt-0.5 truncate max-w-full">{item.shortLabel}</span>
+                  <span className="mt-0.5 max-w-full truncate">{item.shortLabel}</span>
                   {item.badge !== undefined && (
-                    <span className="absolute right-1.5 top-1 rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                    <span
+                      className={`absolute right-1.5 top-1 rounded-full px-1 text-[9px] font-bold text-white tabular-nums ${
+                        item.badgeTone === 'orange' ? 'bg-[#E98909]' : 'bg-[#E63071]'
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
